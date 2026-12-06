@@ -13,6 +13,7 @@ import type { ProjectDocument, StoredProject } from '../../domain/types';
 import { addTrack, newProject } from '../../store/actions';
 import { createDefaultDocument, getState } from '../../store/projectStore';
 import { ProjectBar } from './ProjectBar';
+import { ProjectList } from './ProjectList';
 import { createSaveController } from './saveController';
 
 const stored = (over: Partial<StoredProject> = {}): StoredProject => ({
@@ -47,6 +48,14 @@ function setup(over: Partial<StorageAdapter> = {}) {
   const adapter = makeAdapter(over);
   const controller = createSaveController(adapter);
   render(<ProjectBar storage={{ adapter, controller }} />);
+  return { adapter, controller };
+}
+
+/** The Projects list is opened from the sidebar, so it is rendered on its own here. */
+function setupList(over: Partial<StorageAdapter> = {}) {
+  const adapter = makeAdapter(over);
+  const controller = createSaveController(adapter);
+  render(<ProjectList adapter={adapter} controller={controller} onClose={() => {}} />);
   return { adapter, controller };
 }
 
@@ -155,8 +164,7 @@ describe('ProjectBar', () => {
   });
 
   it('confirms before deleting a project (Req 12.7)', async () => {
-    const { adapter } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Projects' }));
+    const { adapter } = setupList();
     fireEvent.click(await screen.findByRole('button', { name: 'Delete Song A' }));
     expect(adapter.remove).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
@@ -167,11 +175,10 @@ describe('ProjectBar', () => {
   });
 
   it('refuses an invalid document, shows a plain message and loads nothing (Req 12.12)', async () => {
-    const { adapter } = setup({
+    const { adapter } = setupList({
       get: vi.fn().mockRejectedValue(new InvalidDocumentError('The saved project is missing settings or tracks.')),
     });
     const before = getState();
-    fireEvent.click(screen.getByRole('button', { name: 'Projects' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Open Song A' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('cannot be opened');
     expect(getState()).toBe(before);
@@ -226,8 +233,7 @@ describe('ProjectBar', () => {
   });
 
   it('rejects a rename longer than 100 characters', async () => {
-    const { adapter } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Projects' }));
+    const { adapter } = setupList();
     fireEvent.click(await screen.findByRole('button', { name: 'Rename Song A' }));
     fireEvent.change(screen.getByLabelText('New project name'), { target: { value: 'x'.repeat(101) } });
     fireEvent.click(screen.getByRole('button', { name: 'Save name' }));

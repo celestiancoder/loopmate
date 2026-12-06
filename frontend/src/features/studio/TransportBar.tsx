@@ -83,19 +83,16 @@ export function TransportBar() {
       <button
         type="button"
         className={cls('transport-play btn-primary', state === 'playing')}
-        aria-pressed={state === 'playing'}
+        aria-label="Play" title="Play (Space)" aria-pressed={state === 'playing'}
         onClick={() => void play()}
       >
         <PlayIcon />
-        Play
       </button>
-      <button type="button" className={cls('transport-pause', state === 'paused')} aria-pressed={state === 'paused'} onClick={pause}>
+      <button type="button" className={cls('transport-pause', state === 'paused')} aria-label="Pause" title="Pause (Space)" aria-pressed={state === 'paused'} onClick={pause}>
         <PauseIcon />
-        Pause
       </button>
-      <button type="button" className={cls('transport-stop', false)} onClick={stop}>
+      <button type="button" className={cls('transport-stop', false)} aria-label="Stop" title="Stop" onClick={stop}>
         <StopIcon />
-        Stop
       </button>
       {error && (
         <span role="alert" className="transport-error">

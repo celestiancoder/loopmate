@@ -9,6 +9,7 @@ import type { SaveController } from '../features/projects/saveController';
 import { GeneratePanel } from '../features/studio/GeneratePanel';
 import { StudioLayout } from '../features/studio/StudioLayout';
 import { TransportBar } from '../features/studio/TransportBar';
+import { UndoRedoControls } from '../features/studio/UndoRedoControls';
 import { TrackList } from '../features/tracks/TrackList';
 
 interface Props {
@@ -24,9 +25,12 @@ export function StudioView({ userId, adapter, controller }: Props) {
       <StarterHint userId={userId} adapter={adapter} controller={controller} />
       <StudioLayout
         transport={
-          <AudioErrorBoundary>
-            <TransportBar />
-          </AudioErrorBoundary>
+          <>
+            <AudioErrorBoundary>
+              <TransportBar />
+            </AudioErrorBoundary>
+            <UndoRedoControls />
+          </>
         }
         trackList={
           <>

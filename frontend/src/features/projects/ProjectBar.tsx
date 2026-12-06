@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { StorageAdapter } from '../../api/storageAdapter';
 import { LoadingStatus, Spinner } from '../../ui/Feedback';
 import { Modal } from '../../ui/Modal';
-import { ProjectList } from './ProjectList';
 import { saveStatusText, type SaveController } from './saveController';
 import { getDefaultStorage, useBeforeUnloadWarning, useDirty, useSaveUi } from './useSaveController';
 
@@ -11,12 +10,11 @@ interface Props {
   storage?: { adapter: StorageAdapter; controller: SaveController };
 }
 
-/** Compact bar: Save button, save status, and the Projects list (Req 12.1 to 12.7, 12.9, 12.18). */
+/** Compact bar: Save button, save status and Open demo. The Projects list is opened from the sidebar (Req 12.1 to 12.7, 12.9, 12.18). */
 export function ProjectBar({ storage }: Props) {
-  const { adapter, controller } = storage ?? getDefaultStorage();
+  const { controller } = storage ?? getDefaultStorage();
   const ui = useSaveUi(controller);
   const dirty = useDirty();
-  const [listOpen, setListOpen] = useState(false);
   const [demoConfirm, setDemoConfirm] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
   const [reloading, setReloading] = useState(false);
@@ -57,9 +55,6 @@ export function ProjectBar({ storage }: Props) {
       <span role="status" aria-live="polite" data-testid="save-status" data-phase={ui.phase} data-dirty={dirty}>
         {saveStatusText(ui, dirty)}
       </span>
-      <button type="button" onClick={() => setListOpen(true)}>
-        Projects
-      </button>
       <button type="button" className="btn-ghost" onClick={requestDemo} disabled={saving} aria-busy={demoBusy}>
         Open demo
       </button>
@@ -114,7 +109,6 @@ export function ProjectBar({ storage }: Props) {
           </div>
         </Modal>
       )}
-      {listOpen && <ProjectList adapter={adapter} controller={controller} onClose={() => setListOpen(false)} />}
     </div>
   );
 }

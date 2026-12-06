@@ -109,6 +109,7 @@ Out of scope for every priority level of the MVP: professional mixing (EQ, compr
 - **Decision_Record**: A stored entry describing one user response to a Suggestion: accepted, rejected, refined or modified, with the layer, pattern features and optional edit summary.
 - **Decision_Memory**: The persisted collection of Decision_Records for a Project, plus derived preference summaries.
 - **Taste_Profile**: A derived user-level preference summary across all of a user's Projects (P1).
+- **Listening_Profile**: A short summary (up to 5 genres and 5 artist names) built from a user's public ListenBrainz statistics, used as an opt-in style hint (P2, Requirement 25).
 - **Storage_Adapter**: A frontend interface for saving and loading Projects. The MVP implementation is ApiStorageAdapter, a REST API client for the Backend_API.
 - **Schema_Version**: An integer stored in each saved Project so older documents can be migrated.
 - **Optimistic_Concurrency**: A revision number on each stored Project that lets the server detect a save based on an outdated copy.
@@ -588,6 +589,30 @@ Out of scope for every priority level of the MVP: professional mixing (EQ, compr
 3. THE .env.example file SHALL state that the Supabase service-role key is optional and server-only, and SHALL contain no value for it.
 4. THE README SHALL contain an architecture summary that describes the frontend, the Backend_API, the Database, Supabase_Auth, the AI_Orchestrator and the fallback behavior.
 
+### Requirement 25: Listening History Taste Hints (P2, Opt-In, Not Built Yet)
+
+**User Story:** As a creator, I want the co-producer to know what music I listen to, so that its suggestions can lean towards the genres and artists I like. I want to switch this on or off per Project, so that I stay in control of my data and the AI quota.
+
+**Background (researched on 6 December 2026).** ListenBrainz is a free, open listening-history service. Its public API (documented at listenbrainz.readthedocs.io) returns a user's top artists, top releases, top recordings, genre activity by hour, era activity and listen counts. It needs no API key to read a public profile, but it requires a descriptive `User-Agent` header and allows at most one call per second. It returns names and counts, not musical content such as key, tempo or chords. The Spotify Web API is not used: since February 2026 development mode is limited to 5 allowlisted users and a Premium owner, and audio features and recommendations are removed for new apps.
+
+#### Acceptance Criteria
+
+1. WHERE the user enters a ListenBrainz username in the Studio settings, THE Backend_API SHALL validate it against the pattern `[A-Za-z0-9_.-]` with a length of 1 to 64, SHALL fetch only from the fixed ListenBrainz host, and SHALL reject any other value with a `validation_error` response before any outbound request is made.
+2. THE Backend_API SHALL read only public ListenBrainz data (top artists, genre activity and listen count) and SHALL NOT ask the user for a ListenBrainz user token or password.
+3. THE Backend_API SHALL send a descriptive `User-Agent` header on every ListenBrainz request, SHALL make at most one request per second per process, and SHALL stop and report `listening_unavailable` when ListenBrainz returns 429 or a 5xx status or when a request exceeds 5 seconds.
+4. WHEN a ListenBrainz username is saved or the user presses Refresh, THE Backend_API SHALL build a Listening_Profile from the response, SHALL store it for the owner with the fetch time, and SHALL NOT fetch from ListenBrainz during an AI recommend or refine request.
+5. THE Listening_Profile SHALL contain at most 5 genre names, at most 5 artist names and the time range used, SHALL trim each text value to 60 characters, SHALL remove control characters, and SHALL contain no ListenBrainz username, user id, track titles or listen timestamps.
+6. THE Listening_Profile feature SHALL be off for every Project by default, and WHILE the setting "Use my listening history" is off for a Project, THE AI_Orchestrator SHALL NOT include the Listening_Profile in the LlmInput, the cache key or any log entry for that Project.
+7. WHEN the user turns the setting on for the first time, THE Studio SHALL show a notice that states which values are sent to the AI service (genre names and artist names, no username) and SHALL keep the setting off until the user confirms.
+8. WHERE the setting is on and a stored Listening_Profile exists, THE AI_Orchestrator SHALL add the Listening_Profile to the LlmInput as data and SHALL include it in the Response_Cache key, so that a change of profile never returns a stale cached answer.
+9. THE Listening_Profile SHALL be treated as a style hint only, and THE Suggestion_Validator, the memory rules of Requirement 11 and the quota rules of Requirement 22 SHALL apply to every Suggestion exactly as before.
+10. THE AI_Orchestrator SHALL NOT make an extra Gemini call because of the Listening_Profile.
+11. IF the Listening_Profile is missing, stale by more than 30 days or unavailable, THEN THE AI_Orchestrator SHALL continue without it and SHALL add a `taste_unavailable` notice to the response.
+12. WHEN the user disconnects ListenBrainz, THE Backend_API SHALL delete the stored username and Listening_Profile and THE Studio SHALL turn the setting off for every Project of that user.
+13. THE Backend_API SHALL filter every Listening_Profile read, write and delete by `owner_id`, and another user's profile SHALL behave as not found.
+14. THE Studio SHALL show the stored Listening_Profile values (genres and artists) in the settings screen so that the user can see exactly what may be sent.
+15. THE tests for this feature SHALL use a fake HTTP transport and SHALL fail if a test sends a real request to ListenBrainz.
+
 ## Priority Summary
 
 | Requirement | Topic | Priority |
@@ -616,6 +641,7 @@ Out of scope for every priority level of the MVP: professional mixing (EQ, compr
 | 22 | AI orchestration, observability and cost control (anonymous limits; Evaluation_Harness P1) | P0 |
 | 23 | Demo deployment (static host, container host, Supabase) | P1 |
 | 24 | README and setup documentation (Supabase setup, .env.example) | P0 |
+| 25 | Listening history taste hints (ListenBrainz, opt-in per Project) | P2 (documented, not built yet) |
 
 ## Open Decisions for the User
 

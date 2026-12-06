@@ -600,7 +600,7 @@ Conventions used in this plan:
 ### Phase 17 (Days 17 to 18): P1 items, only after every P0 item works
 
 - [ ] 41. (P1) Undo, redo and multi-select
-  - [ ]* 41.1 (P1) Implement `store/history.ts` and undo and redo UI
+  - [x]* 41.1 (P1) Implement `store/history.ts` and undo and redo UI
     - Push `{name, patches, inverse}` from the action wrapper, keep at least 50 entries, one entry per gesture, generation and accepted Suggestion
     - _Requirements: 3.11, 6.5, 8.9_
   - [ ]* 41.2 (P1) Implement multi-select in the piano roll
@@ -714,6 +714,35 @@ Conventions used in this plan:
 
 - [ ] 54. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
+
+### Phase 18 (P2, documented only): Listening history taste hints
+
+Do not start these until the user says so. The feature is described in Requirement 25 and in the design section "Listening history taste hints". Every sub-task is optional.
+
+- [ ] 55. (P2) Listening history taste hints with ListenBrainz
+  - [ ]* 55.1 (P2) Add the ListenBrainz client and profile builder
+    - `backend/app/listening/client.py` using `httpx` with a fixed host, a descriptive `User-Agent`, 5-second timeout, no cross-host redirects, a response size cap and at most one call per second; `profile.py` that turns the `artists` and `genre-activity` responses into a `ListeningTaste` (top 5 each, trimmed to 60 characters, control characters removed)
+    - Verify against the live docs whether the stats endpoints work without a token for a public profile and whether `genre-activity` accepts `range`
+    - _Requirements: 25.1, 25.2, 25.3, 25.5_
+  - [ ]* 55.2 (P2) Add migration 0002 and repository
+    - `listening_profiles` table (RLS on, no policies), `projects.use_listening_history` column (default false), owner-filtered repo functions
+    - _Requirements: 25.4, 25.6, 25.13_
+  - [ ]* 55.3 (P2) Add the `/me/listening` routes and project setting
+    - `PUT`, `GET`, `POST /refresh`, `DELETE`; `useListeningHistory` on project `PATCH`; errors `listening_unavailable` and `not_found`; regenerate `schema.d.ts`
+    - _Requirements: 25.1, 25.4, 25.12, 25.13_
+  - [ ]* 55.4 (P2) Wire the profile into the orchestrator
+    - Add `taste: ListeningTaste | None` to `LlmInput` (**ask the user to approve this schema change first**), include it in the cache key, skip it when the setting is off or the profile is older than 30 days, add the `taste_unavailable` notice, add a placeholder section to the prompt templates that the user fills in (`[USER]`)
+    - _Requirements: 25.6, 25.8, 25.9, 25.10, 25.11_
+  - [ ]* 55.5 (P2) Build the settings UI and per-Project toggle
+    - Connect, refresh, disconnect, display of stored genres and artists, first-use notice before the toggle can be turned on
+    - _Requirements: 25.7, 25.12, 25.14_
+  - [ ]* 55.6 (P2) Write tests
+    - **Property 37: Listening_Profile is bounded, clean and off by default**
+    - Fake HTTP transport only, ownership isolation, 429 and timeout fallback, cache key changes with the profile
+    - **Validates: Requirements 25.5, 25.6, 25.8, 25.13, 25.15**
+  - [ ]* 55.7 (P2) Update the privacy notice and README
+    - Describe what is sent, how to turn it off, and how to disconnect
+    - _Requirements: 25.7, 25.14_
 
 ## Notes
 

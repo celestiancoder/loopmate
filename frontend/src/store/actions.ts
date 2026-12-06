@@ -1,6 +1,6 @@
 // Named store actions. Every Project change goes through `act` (design.md, "Store design").
 // Rejected actions return { ok: false, error } and leave the state untouched (Req 14.6).
-import { enablePatches, produceWithPatches, type Patch } from 'immer';
+import { applyPatches, enablePatches, produceWithPatches, type Patch } from 'immer';
 import { MAX_TRACKS, validateDocument, validateProjectName } from '../domain/validation';
 import type {
   ActionResult,
@@ -17,7 +17,7 @@ import type {
 } from '../domain/types';
 import { checkSuggestion } from '../domain/suggestionChecks';
 import { resolveTargetTrack } from './selectors';
-import { clearHistory, pushHistory } from './history';
+import { clearHistory, moveRedoToUndo, moveUndoToRedo, peekRedo, peekUndo, pushHistory } from './history';
 import {
   DEFAULT_PROJECT_NAME,
   commit,
@@ -79,7 +79,8 @@ function act<A extends unknown[]>(name: string, recipe: Recipe<A>) {
     const error = validateDocument(next);
     if (error) return { ok: false, error };
     commit(next, { ...meta, version: meta.version + 1, saveStatus: 'dirty' });
-    pushHistory({ name, patches, inverse });
+    // An action that changed nothing (for example the same BPM again) is not an undo step.
+    if (patches.length > 0) pushHistory({ name, patches, inverse });
     return { ok: true };
   };
 }
@@ -274,6 +275,36 @@ export function applyCandidate(suggestion: Suggestion): ApplyCandidateResult {
   const result = applyCandidateAction(suggestion);
   if (!result.ok) return result;
   return { ok: true, trackId: trackId! };
+}
+
+// ---- Undo and redo (Req 3.11) ----
+
+/** Applies one side of a history entry. The result is validated like any other change. */
+function replay(patches: Patch[]): ActionResult {
+  const { doc, meta } = getState();
+  const next = applyPatches(doc, patches);
+  const error = validateDocument(next);
+  if (error) return { ok: false, error };
+  commit(next, { ...meta, version: meta.version + 1, saveStatus: 'dirty' });
+  return { ok: true };
+}
+
+/** Reverses the most recent action (a whole gesture, generation or accepted Suggestion). */
+export function undo(): ActionResult {
+  const entry = peekUndo();
+  if (!entry) return { ok: false, error: { code: 'nothing_to_undo', message: 'There is nothing to undo.' } };
+  const result = replay(entry.inverse);
+  if (result.ok) moveUndoToRedo();
+  return result;
+}
+
+/** Re-applies the action that was most recently undone. */
+export function redo(): ActionResult {
+  const entry = peekRedo();
+  if (!entry) return { ok: false, error: { code: 'nothing_to_redo', message: 'There is nothing to redo.' } };
+  const result = replay(entry.patches);
+  if (result.ok) moveRedoToUndo();
+  return result;
 }
 
 // ---- Whole-project actions (not undoable, reset history) ----

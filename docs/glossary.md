@@ -13,6 +13,7 @@ Plain-language meanings of the words used in AI Music Co-Producer. The source of
 - **Diatonic**: Using only notes that belong to the chosen Key and Scale.
 - **Key**: The "home" note of the music, for example C or F sharp.
 - **Latency_Compensation**: Scheduling audio slightly ahead of the current time so playback stays steady even when the browser is busy.
+- **Listening_Profile**: A short summary (up to 5 genres and 5 artist names) built from a user's public ListenBrainz statistics, used only as an optional style hint for the co-producer (P2, not built yet).
 - **Lookahead scheduling**: Browser timers cannot start sounds exactly on time. Instead the app tells the audio hardware clock "play this at time X" a short moment before X, and the hardware plays it precisely.
 - **Loop_Region**: The range of Bars that repeats during playback.
 - **Melody**: A tune that plays one note at a time on top of the chords.

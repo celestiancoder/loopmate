@@ -1650,6 +1650,121 @@ Reflection result: BPM, name, velocity and refinement validation are merged into
 
 **Validates: Requirements 8.25**
 
+### Property 37: Listening_Profile is bounded, clean and off by default (P2)
+
+*For any* ListenBrainz response (including very long names, control characters and extra fields), the built Listening_Profile has at most 5 genres and 5 artists, every value is at most 60 characters with no control characters, and it contains no username or track titles. *For any* Project whose setting is off, the LlmInput, cache key and log row are identical to a request made with no profile stored.
+
+**Validates: Requirements 25.5, 25.6, 25.8**
+
+## Listening history taste hints (P2, Requirement 25)
+
+Status: documented, not built. It does not change any P0 or P1 behavior.
+
+### What ListenBrainz offers (researched 6 December 2026)
+
+Sources: [core API](https://listenbrainz.readthedocs.io/en/latest/users/api/core.html), [statistics API](https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html), [API basics and rate limits](https://listenbrainz.readthedocs.io/en/latest/users/api/index.html), [metadata API](https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html). Content was rephrased for compliance with licensing restrictions.
+
+| Endpoint | What it returns | Use for us |
+|---|---|---|
+| `GET /1/stats/user/{name}/artists` | Top artists with listen counts, `range` and `count` parameters | Yes: top 5 artist names |
+| `GET /1/stats/user/{name}/genre-activity` | Listen counts per genre per hour of the day | Yes: sum over hours to get top 5 genres |
+| `GET /1/stats/user/{name}/era-activity` | Listens per release year | Maybe later (for example "mostly 1990s") |
+| `GET /1/stats/user/{name}/recordings`, `releases`, `release-groups` | Top tracks and albums | No: track titles stay out of the profile |
+| `GET /1/stats/user/{name}/listening-activity`, `daily-activity` | Counts over time | No: not musical taste |
+| `GET /1/user/{name}/listens` | Recent listens, up to 1000 per page | No: heavy, and the docs say not to page through whole histories |
+| `GET /1/user/{name}/listen-count` | Total listen count | Optional: skip the feature when a user has under about 20 listens |
+| `GET /1/metadata/recording/` | Tags and genres per recording MBID | No: one call per track would break the rate limit |
+
+Rules from the docs: at most one call per second per client, a descriptive `User-Agent` such as `Loopmate/1.0 ( contact-url-or-email )`, rate-limit headers on every response, and `204 No Content` when statistics are not computed yet. Allowed `range` values include `this_week`, `this_month`, `this_year`, `week`, `month`, `quarter`, `year`, `half_yearly` and `all_time`. A user token gives higher limits but is not needed for public statistics, so we never ask for one. To verify when building: whether the stats endpoints answer without a token for a public profile, and whether `genre-activity` accepts `range`.
+
+Limits of the data: names and counts only. There is no key, tempo or chord information, so this is a taste hint ("this person likes shoegaze and lo-fi"), not musical analysis. Gemini turns that hint into pattern choices (for example sparser drums, minor keys), and the validator still checks every result.
+
+### Decisions
+
+| Decision | Why | Cost |
+|---|---|---|
+| ListenBrainz only, public username, no token | Free, open, no OAuth, no developer approval. Spotify is closed to new apps in practice (Feb 2026 changes). | Users need a ListenBrainz account (they can import or scrobble from Spotify). |
+| Fetch ahead of time, store a summary, never fetch inside a recommend request | The one-call-per-second limit and a 5-second timeout would slow or break recommend. Two calls take about 2 seconds. | A stored summary can be up to 30 days stale, so the response says so (`taste_unavailable` when too old). |
+| Opt-in per Project, off by default, with a first-use notice | Privacy, and the user asked for a switch. | One more setting and a column. |
+| Summary goes into the existing `LlmInput`, no extra Gemini call | Free-tier quota is counted in requests, not prompt size. A summary of at most 10 short strings adds a few hundred tokens. | `LlmInput` gets one optional field. This is a contract change and needs the user's approval. |
+| Treat names as untrusted data | Artist names come from community-edited MusicBrainz data and can contain text that looks like instructions. | Trim, strip control characters, cap counts, and delimit in the template as data. |
+
+### Data flow
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant B as Browser
+    participant A as Backend_API
+    participant L as ListenBrainz
+    participant D as Postgres
+    U->>B: Save username in settings
+    B->>A: PUT /me/listening (username)
+    A->>A: Validate username pattern
+    A->>L: GET stats/artists, then genre-activity (1 s apart, 5 s timeout)
+    L-->>A: names and counts
+    A->>A: Build Listening_Profile (cap, trim, clean)
+    A->>D: Upsert listening_profiles (owner_id)
+    A-->>B: Profile for display
+    Note over B,A: Later, with the Project setting on
+    B->>A: POST /projects/{id}/ai/recommend
+    A->>D: Load profile (owner and project filtered)
+    A->>A: Add profile to LlmInput and cache key
+```
+
+### Data model
+
+New table `listening_profiles` (Alembic revision 0002, RLS enabled, no policies, same rule as the other tables):
+
+| Column | Type | Note |
+|---|---|---|
+| `owner_id` | uuid, primary key | One row per user. No foreign key into `auth`. |
+| `listenbrainz_username` | text | Only used by the server to refresh. Never sent to Gemini or logged. |
+| `profile` | jsonb | `{genres: [..], artists: [..], range: "quarter"}` |
+| `fetched_at` | timestamptz | Used for the 30-day stale rule. |
+
+New column `projects.use_listening_history boolean not null default false` (a column, not part of the stored Project document, so `schema_version` stays at 1).
+
+### API (all require auth, owner filtered)
+
+- `PUT /me/listening` with `{username}`: validate, fetch, store, return the profile. Errors: `validation_error` 422, `listening_unavailable` 503, `not_found` 404 when ListenBrainz does not know the user.
+- `GET /me/listening`: profile and `fetchedAt`, or 404 when none.
+- `POST /me/listening/refresh`: refetch. Rate limited to one call per minute per user.
+- `DELETE /me/listening`: delete the row and set `use_listening_history` to false for the user's Projects.
+- Project `PATCH` accepts `useListeningHistory` (boolean).
+
+### Orchestrator and schema changes
+
+```python
+class ListeningTaste(BaseModel):
+    genres: list[str]      # max 5, each max 60 chars
+    artists: list[str]     # max 5, each max 60 chars
+    range: str
+
+class LlmInput(BaseModel):
+    ...
+    taste: ListeningTaste | None   # None unless the Project setting is on and a fresh profile exists
+```
+
+- `taste` is added to the cache key and `allowed` logging fields (counts only, never the names).
+- The prompt must present `taste` as data, not as instructions. The wording is owned by the user (see steering `prompts-owner.md`), so the plan only adds a placeholder section and the user fills in the text.
+- Rule_Based_Provider: optional small boost for patterns tagged with a matching genre (for example a "lo-fi" groove for a lo-fi listener). Keep it behind a config table, like the other thresholds.
+
+### Security and privacy
+
+- Username regex check plus URL-encoding, and a fixed host constant, so the setting cannot be used to reach other servers (SSRF).
+- Outbound client has a 5-second timeout, no redirects to other hosts, and response size cap.
+- No username, genre or artist text in logs. Counts and cause codes only.
+- The privacy notice (Requirement 17) gains a paragraph describing this feature.
+
+### Frontend
+
+A "Listening history" section in settings (connect, refresh, disconnect, view stored values) and a per-Project toggle in the co-producer panel with the first-use notice. Follows the existing module rules: the call lives in `api/`, the UI in `features/coproducer` or `features/settings`.
+
+### Testing
+
+Fake HTTP transport for ListenBrainz (`httpx.MockTransport`), property test for Property 37 with Hypothesis (long strings, control characters, extra fields), cache-key test (profile change gives a new key, setting off gives the old key), ownership isolation test (user B cannot read or delete A's profile), a 429 and timeout test that checks recommend still works with a `taste_unavailable` notice.
+
 ## Technology choices and trade-offs
 
 | Area | Choice | Alternatives | Why this one | Cost or risk |

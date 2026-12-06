@@ -33,6 +33,22 @@ export function StopIcon() {
   );
 }
 
+export function UndoIcon() {
+  return (
+    <svg {...common} className="icon icon-line">
+      <path d="M6 3.5 3 6.5l3 3M3.5 6.5H9a3.5 3.5 0 0 1 0 7H6" />
+    </svg>
+  );
+}
+
+export function RedoIcon() {
+  return (
+    <svg {...common} className="icon icon-line">
+      <path d="m10 3.5 3 3-3 3M12.5 6.5H7a3.5 3.5 0 0 0 0 7h3" />
+    </svg>
+  );
+}
+
 // Outline icons for the app shell and the home page. Same rule: hidden from screen readers.
 const line = { ...common, className: 'icon icon-line' } as const;
 
