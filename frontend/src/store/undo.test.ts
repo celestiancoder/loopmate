@@ -134,13 +134,24 @@ describe('undo and redo', () => {
 
 // ---- Property 30 ----
 
-type Op = { kind: 'bpm'; v: number } | { kind: 'add'; p: number; s: number } | { kind: 'toggle'; lane: number; step: number } | { kind: 'move'; dt: number };
+type Op = { kind: 'bpm'; v: number } | { kind: 'add'; p: number; s: number } | { kind: 'toggle'; lane: number; step: number } | { kind: 'move'; dt: number } | { kind: 'moveAll'; dt: number; dp: number } | { kind: 'deleteSome'; every: number } | { kind: 'generate'; count: number; mode: 'add' | 'replace' };
 
 const opArb: fc.Arbitrary<Op> = fc.oneof(
   fc.record({ kind: fc.constant('bpm' as const), v: fc.integer({ min: 40, max: 240 }) }),
   fc.record({ kind: fc.constant('add' as const), p: fc.integer({ min: 0, max: 127 }), s: fc.integer({ min: 0, max: 15 }) }),
   fc.record({ kind: fc.constant('toggle' as const), lane: fc.integer({ min: 0, max: 3 }), step: fc.integer({ min: 0, max: 15 }) }),
   fc.record({ kind: fc.constant('move' as const), dt: fc.integer({ min: -480, max: 480 }) }),
+  fc.record({
+    kind: fc.constant('moveAll' as const),
+    dt: fc.integer({ min: -480, max: 480 }),
+    dp: fc.integer({ min: -12, max: 12 }),
+  }),
+  fc.record({ kind: fc.constant('deleteSome' as const), every: fc.integer({ min: 1, max: 3 }) }),
+  fc.record({
+    kind: fc.constant('generate' as const),
+    count: fc.integer({ min: 0, max: 6 }),
+    mode: fc.constantFrom('add' as const, 'replace' as const),
+  }),
 );
 
 const LANES = ['kick', 'snare', 'closed_hat', 'open_hat'] as const;
@@ -161,6 +172,24 @@ function run(op: Op): void {
       if (first) moveNotes(track('bass').id, [first.id], op.dt, 0);
       break;
     }
+    // Multi-select cases (Req 3.12): one action touches several notes, so it must be one undo step.
+    case 'moveAll': {
+      const ids = track('bass').notes.map((n) => n.id);
+      if (ids.length > 0) moveNotes(track('bass').id, ids, op.dt, op.dp);
+      break;
+    }
+    case 'deleteSome': {
+      const ids = track('bass').notes.filter((_, i) => i % op.every === 0).map((n) => n.id);
+      if (ids.length > 0) deleteNotes(track('bass').id, ids);
+      break;
+    }
+    case 'generate':
+      insertGenerated(
+        track('chords').id,
+        Array.from({ length: op.count }, (_, i) => note(48 + i, i * 480)),
+        op.mode,
+      );
+      break;
   }
 }
 

@@ -8,7 +8,7 @@ import { validateVelocity } from '../../domain/validation';
 import { addNote, deleteNotes, moveNotes, resizeNote, setVelocity } from '../../store/actions';
 import { uiStore } from '../../store/uiStore';
 import { hitTest } from './hit';
-import { MAX_PITCH, type Viewport } from './render';
+import { MAX_PITCH, xToTick, yToPitch, type DragRect, type Viewport } from './render';
 
 export const DEFAULT_VELOCITY = 100;
 /** Pointer travel (px) before a press becomes a drag. */
@@ -40,19 +40,36 @@ export interface InteractionDeps {
 
 type Press =
   | { kind: 'empty'; x: number; y: number; tick: number; pitch: number }
-  | { kind: 'note'; part: 'body' | 'resize'; note: Note; x: number; y: number };
+  | { kind: 'note'; part: 'body' | 'resize'; note: Note; x: number; y: number }
+  /** Selection box (Req 3.12). `base` is the selection kept when Shift is held. */
+  | { kind: 'box'; x: number; y: number; base: string[] };
+
+/** Modifier keys held during a pointer press or key press. */
+export interface Modifiers {
+  shift?: boolean;
+  ctrl?: boolean;
+}
 
 export interface Interactions {
   readonly phase: InteractionPhase;
   getPreview(): readonly PreviewNote[];
-  pointerDown(x: number, y: number): void;
+  /** The selection box being dragged, or null (Req 3.12). Drawn on the overlay. */
+  getBox(): DragRect | null;
+  /**
+   * Shift+click on a note adds or removes it from the selection. Shift+drag on empty space, or a drag
+   * with the select tool, draws a selection box. Neither changes the Project.
+   */
+  pointerDown(x: number, y: number, mods?: Modifiers): void;
   pointerMove(x: number, y: number): void;
   /** Commits the gesture. Returns the store result, or null when nothing was committed. */
   pointerUp(x: number, y: number): ActionResult | null;
   /** Drops the gesture without touching the store. */
   cancel(): void;
-  /** Delete or Backspace removes the selected notes. Returns true when the key was handled. */
-  keyDown(key: string): boolean;
+  /**
+   * Delete or Backspace removes the selected notes, Ctrl+A selects every note of the Track and
+   * Escape clears the selection. Returns true when the key was handled.
+   */
+  keyDown(key: string, mods?: Modifiers): boolean;
   /** Sets the velocity of the selected notes. An invalid value keeps the old one and returns an error. */
   enterVelocity(value: unknown): ActionResult;
 }
@@ -64,6 +81,19 @@ export function createInteractions(deps: InteractionDeps): Interactions {
   let press: Press | null = null;
   let preview: PreviewNote[] = [];
   let previewing = false;
+  let box: DragRect | null = null;
+
+  /** Notes that touch the box. The selection box only ever changes uiStore, never the Project. */
+  const notesInBox = (r: DragRect): string[] => {
+    const t1 = Math.min(r.startTick, r.endTick);
+    const t2 = Math.max(r.startTick, r.endTick);
+    const p1 = Math.min(r.pitchA, r.pitchB);
+    const p2 = Math.max(r.pitchA, r.pitchB);
+    return deps
+      .getNotes()
+      .filter((n) => n.startTick < t2 && n.startTick + n.durationTick > t1 && n.pitch >= p1 && n.pitch <= p2)
+      .map((n) => n.id);
+  };
 
   const endPreview = (): void => {
     if (!previewing) return;
@@ -74,7 +104,10 @@ export function createInteractions(deps: InteractionDeps): Interactions {
   const setState = (next: InteractionPhase, nextPreview: PreviewNote[]): void => {
     phase = next;
     preview = nextPreview;
-    if (next === 'idle') press = null;
+    if (next === 'idle') {
+      press = null;
+      box = null;
+    }
     deps.onChange?.();
   };
 
@@ -123,12 +156,27 @@ export function createInteractions(deps: InteractionDeps): Interactions {
       return phase;
     },
     getPreview: () => preview,
+    getBox: () => box,
 
-    pointerDown(x, y) {
+    pointerDown(x, y, mods) {
       if (phase !== 'idle' || deps.getTrackId() === null) return;
       const hit = hitTest(deps.getNotes(), deps.getViewport(), x, y);
       const ui = uiStore.getState();
       if (hit.kind === 'outside') return;
+      const shift = mods?.shift === true;
+      if (hit.kind === 'note' && shift) {
+        // Shift+click toggles one note in or out of the selection. No drag, no sound.
+        const ids = ui.selectedNoteIds;
+        ui.setSelectedNoteIds(ids.includes(hit.note.id) ? ids.filter((id) => id !== hit.note.id) : [...ids, hit.note.id]);
+        deps.onChange?.();
+        return;
+      }
+      if (hit.kind === 'empty' && (shift || ui.tool === 'select')) {
+        press = { kind: 'box', x, y, base: shift ? [...ui.selectedNoteIds] : [] };
+        if (!shift) ui.clearNoteSelection();
+        setState('pressing', []);
+        return;
+      }
       if (hit.kind === 'note') {
         if (!ui.selectedNoteIds.includes(hit.note.id)) ui.setSelectedNoteIds([hit.note.id]);
         press = { kind: 'note', part: hit.part, note: hit.note, x, y };
@@ -144,8 +192,21 @@ export function createInteractions(deps: InteractionDeps): Interactions {
     },
 
     pointerMove(x, y) {
-      if (!press || phase === 'idle' || press.kind !== 'note') return;
+      if (!press || phase === 'idle' || press.kind === 'empty') return;
       if (phase === 'pressing' && Math.hypot(x - press.x, y - press.y) < DRAG_THRESHOLD_PX) return;
+      if (press.kind === 'box') {
+        const vp = deps.getViewport();
+        box = {
+          startTick: xToTick(press.x, vp),
+          endTick: xToTick(x, vp),
+          pitchA: yToPitch(press.y, vp),
+          pitchB: yToPitch(y, vp),
+        };
+        // The selection follows the box while it is dragged.
+        uiStore.getState().setSelectedNoteIds([...new Set([...press.base, ...notesInBox(box)])]);
+        setState('dragging', []);
+        return;
+      }
       setState('dragging', computePreview(x, y));
     },
 
@@ -155,6 +216,10 @@ export function createInteractions(deps: InteractionDeps): Interactions {
       const trackId = deps.getTrackId();
       if (!current || phase === 'idle' || trackId === null) {
         setState('idle', []);
+        return null;
+      }
+      if (current.kind === 'box') {
+        setState('idle', []); // the selection was already updated during the drag
         return null;
       }
       const wasDragging = phase === 'dragging';
@@ -196,7 +261,17 @@ export function createInteractions(deps: InteractionDeps): Interactions {
       setState('idle', []);
     },
 
-    keyDown(key) {
+    keyDown(key, mods) {
+      if (mods?.ctrl && key.toLowerCase() === 'a') {
+        if (deps.getTrackId() === null) return false;
+        uiStore.getState().setSelectedNoteIds(deps.getNotes().map((n) => n.id));
+        return true;
+      }
+      if (key === 'Escape') {
+        if (uiStore.getState().selectedNoteIds.length === 0) return false;
+        uiStore.getState().clearNoteSelection();
+        return true;
+      }
       if (key !== 'Delete' && key !== 'Backspace') return false;
       const trackId = deps.getTrackId();
       const ids = selectedNotes().map((n) => n.id);

@@ -599,14 +599,14 @@ Conventions used in this plan:
 
 ### Phase 17 (Days 17 to 18): P1 items, only after every P0 item works
 
-- [ ] 41. (P1) Undo, redo and multi-select
+- [x] 41. (P1) Undo, redo and multi-select
   - [x]* 41.1 (P1) Implement `store/history.ts` and undo and redo UI
     - Push `{name, patches, inverse}` from the action wrapper, keep at least 50 entries, one entry per gesture, generation and accepted Suggestion
     - _Requirements: 3.11, 6.5, 8.9_
-  - [ ]* 41.2 (P1) Implement multi-select in the piano roll
+  - [x]* 41.2 (P1) Implement multi-select in the piano roll
     - Select several notes, move or delete together as one history entry, preserve relative positions
     - _Requirements: 3.12_
-  - [ ] 41.3 (P1) Write property test for undo
+  - [x] 41.3 (P1) Write property test for undo
     - **Property 30: Undo restores the previous Project**
     - **Validates: Requirements 3.11, 3.12, 6.5, 8.9**
 

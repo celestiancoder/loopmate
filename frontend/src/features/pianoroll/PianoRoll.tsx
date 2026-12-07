@@ -116,7 +116,7 @@ export function PianoRoll() {
     const ctx = contextOf(overlayRef.current);
     if (!ctx) return;
     const vp = vpRef.current;
-    drawOverlay(ctx, vp, playheadRef.current);
+    drawOverlay(ctx, vp, playheadRef.current, interactionsRef.current?.getBox() ?? null);
     for (const p of interactionsRef.current?.getPreview() ?? []) {
       const x = tickToX(p.startTick, vp);
       const y = pitchToY(p.pitch, vp);
@@ -252,7 +252,7 @@ export function PianoRoll() {
     containerRef.current?.focus();
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const { x, y } = localPoint(e);
-    interactionsRef.current?.pointerDown(x, y);
+    interactionsRef.current?.pointerDown(x, y, { shift: e.shiftKey });
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     const { x, y } = localPoint(e);
@@ -290,7 +290,7 @@ export function PianoRoll() {
         style={{ position: 'relative', isolation: 'isolate', zIndex: 0, width: '100%', height: DEFAULT_SIZE.height, overflow: 'hidden' }}
         onKeyDown={(e) => {
           if (e.target instanceof HTMLInputElement) return;
-          if (interactionsRef.current?.keyDown(e.key)) e.preventDefault();
+          if (interactionsRef.current?.keyDown(e.key, { ctrl: e.ctrlKey || e.metaKey })) e.preventDefault();
         }}
       >
         <canvas ref={gridRef} data-layer="grid" style={canvasStyle} />
