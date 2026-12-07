@@ -11,7 +11,8 @@ import {
 } from '../../api/aiClient';
 import type { AiRecommendResponse, ProjectDocument, Suggestion } from '../../domain/types';
 import { loadProject, newProject } from '../../store/actions';
-import { createDefaultDocument } from '../../store/projectStore';
+import { uiStore } from '../../store/uiStore';
+import { createDefaultDocument, getState } from '../../store/projectStore';
 import { SNAPSHOT_INVALID_MESSAGE } from '../../store/snapshot';
 import { suggestionsStore } from '../../store/suggestionsStore';
 import { CoProducerErrorBoundary, PANEL_ERROR_MESSAGE } from './CoProducerErrorBoundary';
@@ -253,6 +254,20 @@ describe('CoProducerPanel', () => {
     await flush();
     expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument();
     expect(container.querySelector('img')).toBeNull();
+  });
+
+  it('selecting a Suggestion also shows its target Track so the ghost is visible, without changing the Project (Req 8.26, 8.27)', async () => {
+    confirm();
+    mocks.recommend.mockResolvedValue(response());
+    render(<CoProducerPanel onSave={onSave} />);
+    ask();
+    await flush();
+    uiStore.getState().selectTrack(getState().doc.tracks.find((t) => t.type === 'drums')!.id);
+    const before = getState();
+    fireEvent.click(screen.getAllByRole('button', { name: /^Play / })[0] as HTMLElement);
+    await flush();
+    expect(uiStore.getState().selectedTrackId).toBe(getState().doc.tracks.find((t) => t.type === 'bass')!.id);
+    expect(getState()).toBe(before); // UI state only
   });
 
   it('auditions through the engine and replaces the previous preview', async () => {

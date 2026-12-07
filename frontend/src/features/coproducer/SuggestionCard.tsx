@@ -7,6 +7,7 @@ import { resolveTargetTrack } from '../../store/selectors';
 import { useProjectStore } from '../../store/projectStore';
 import { Spinner } from '../../ui/Feedback';
 import { PlayIcon, StopIcon } from '../../ui/Icons';
+import { GlossaryHelp } from './GlossaryHelp';
 import { PatternThumbnail } from './PatternThumbnail';
 import { citationLine } from './citations';
 
@@ -87,6 +88,7 @@ export function SuggestionCard({
       <p className="suggestion-target">
         {target ? `Will be added to: ${target.name}` : `No ${s.layer} track yet`}
       </p>
+      <GlossaryHelp text={`${s.title} ${s.plainDescription} ${s.rationale}`} />
       <div className="suggestion-actions">
         {selected ? (
           <button type="button" className="suggestion-preview" aria-label={`Stop ${s.title}`} onClick={onStopPreview}>

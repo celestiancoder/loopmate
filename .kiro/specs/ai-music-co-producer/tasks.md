@@ -610,14 +610,14 @@ Conventions used in this plan:
     - **Property 30: Undo restores the previous Project**
     - **Validates: Requirements 3.11, 3.12, 6.5, 8.9**
 
-- [ ] 42. (P1) Ghost_Preview and plain-language glossary tooltip
-  - [ ]* 42.1 (P1) Implement the `selectGhost` selector and ghost drawing
+- [x] 42. (P1) Ghost_Preview and plain-language glossary tooltip
+  - [x]* 42.1 (P1) Implement the `selectGhost` selector and ghost drawing
     - Ghost notes at about 35 percent opacity with a dashed outline in the notes canvas layer (not hit-testable), `step--ghost` class for drum cells, selecting a Suggestion also selects the target Track in `uiStore`, ghost removed on switch, accept, reject or dismiss, never written to the Project_Store
     - _Requirements: 8.26, 8.27, 8.28_
-  - [ ]* 42.2 (P1) Implement `glossary.json`, `findTerms` and the "What is this?" popover
+  - [x]* 42.2 (P1) Implement `glossary.json`, `findTerms` and the "What is this?" popover
     - Case-insensitive whole-word matching, popover with Escape to close, button shown only when a term matches
     - _Requirements: 8.29_
-  - [ ]* 42.3 (P1) Write tests for ghost and glossary
+  - [x]* 42.3 (P1) Write tests for ghost and glossary
     - **Property 35: Ghost preview never changes the Project_Store**
     - Assert every explanation is at most 25 words, ghost note style via a recording fake canvas context
     - **Validates: Requirements 8.26, 8.27, 8.28, 8.29**

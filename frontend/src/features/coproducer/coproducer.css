@@ -170,3 +170,33 @@
   padding-top: var(--space-2);
   border-top: 1px solid var(--color-border);
 }
+
+/* "What is this?" help on a suggestion card (Req 8.29). */
+.glossary-help {
+  display: block;
+  margin: var(--space-2) 0;
+}
+.glossary-button {
+  padding-left: 0;
+  font-size: var(--font-size-sm);
+  text-decoration: underline;
+}
+.glossary-popover {
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-surface-2, var(--color-chrome));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 8px);
+  font-size: var(--font-size-sm);
+}
+.glossary-popover dl,
+.glossary-popover dd {
+  margin: 0;
+}
+.glossary-popover dt {
+  font-weight: 700;
+}
+.glossary-popover dd {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+}

@@ -32,7 +32,7 @@ def refine_input(instruction: str) -> LlmInput:
 def test_prompt_version_exposed_and_params_parsed():
     b = load_prompts("v1")
     assert b.version == "v1" and prompts.prompt_version("v1") == "v1"
-    assert (b.params.temperature, b.params.top_p, b.params.max_output_tokens) == (0.8, 0.95, 4096)
+    assert (b.params.temperature, b.params.top_p, b.params.max_output_tokens) == (0.9, 0.95, 6144)
     assert b.params.response_mime_type == "application/json"
     assert load_prompts("v1") is b  # cached: loaded once
 
@@ -43,11 +43,11 @@ def test_recommend_renders_with_real_files():
     assert "{{" not in r.user and "{%" not in r.user
     assert inp.model_dump_json(by_alias=True) in r.user
     assert f"The loop is {inp.constraints.loop_steps} steps long" in r.user
-    assert "1 to 3 suggestions" in r.user
+    assert "up to 3" in r.user
     assert "targetLayer" in r.user  # schema hint present
     assert "Example input:" in r.user
     assert r.system.startswith("You are a friendly co-producer")
-    assert (r.temperature, r.top_p, r.max_output_tokens) == (0.8, 0.95, 4096)
+    assert (r.temperature, r.top_p, r.max_output_tokens) == (0.9, 0.95, 6144)
 
 
 def test_refine_instruction_appears_only_inside_input_json():

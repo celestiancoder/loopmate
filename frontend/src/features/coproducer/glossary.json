@@ -1,0 +1,52 @@
+[
+  {
+    "term": "bass line",
+    "aliases": ["bassline", "bass"],
+    "explanation": "A low, steady part that sits under the other sounds and gives the song its weight."
+  },
+  {
+    "term": "chords",
+    "aliases": ["chord"],
+    "explanation": "Several notes played together. A row of chords forms the harmony behind a song."
+  },
+  {
+    "term": "hi-hat",
+    "aliases": ["hi hat", "hihat", "hat"],
+    "explanation": "A small, bright cymbal sound, usually played in a steady fast pattern to keep time."
+  },
+  {
+    "term": "kick",
+    "aliases": ["kick drum"],
+    "explanation": "The deep, thumping drum sound you feel in your chest. It usually marks the main beats."
+  },
+  {
+    "term": "snare",
+    "aliases": ["snare drum"],
+    "explanation": "A sharp, snappy drum sound. It often lands on the off beats and gives the groove its crack."
+  },
+  {
+    "term": "melody",
+    "aliases": ["tune"],
+    "explanation": "The part you would hum: one note at a time, moving up and down."
+  },
+  {
+    "term": "loop",
+    "aliases": [],
+    "explanation": "A short piece of music that repeats over and over while you build the song."
+  },
+  {
+    "term": "key",
+    "aliases": [],
+    "explanation": "The home note of the song. Notes in the key sound like they belong together."
+  },
+  {
+    "term": "scale",
+    "aliases": [],
+    "explanation": "The set of notes that fit a song's key. Major sounds bright and minor sounds darker."
+  },
+  {
+    "term": "BPM",
+    "aliases": ["tempo"],
+    "explanation": "Beats per minute: how fast the song goes. A higher number is faster."
+  }
+]

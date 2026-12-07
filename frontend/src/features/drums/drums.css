@@ -82,3 +82,11 @@
   outline-offset: -2px;
   filter: brightness(1.4);
 }
+
+/* Ghost_Preview: a step the selected suggestion would turn on. Faded fill and a dashed border,
+   so it is told apart from a real step by more than colour. Not part of the Project. */
+.step--ghost,
+.step--ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--layer-drums) 35%, transparent);
+  border: 1px dashed var(--layer-drums);
+}

@@ -193,7 +193,7 @@ sequenceDiagram
 
 **Rejection-avoidance is enforced in code.** The prompt tells the model which features are blocked, but that is only a hint. After generation, `memory_rules.enforce` removes any suggestion that uses a blocked feature, unless the user's refinement text asks for that feature.
 
-**Prompt versioning.** Prompts live in `backend/prompts/v1/` (system prompt, recommend and refine templates, model parameters, few-shot examples). The server records `promptVersion` on each response and log row. A bigger change goes into a new folder, so old requests stay traceable. The files are owned by the user. See [backend/prompts/v1/README.md](backend/prompts/v1/README.md). Current parameters: temperature 0.8, top_p 0.95, max output 4096 tokens.
+**Prompt versioning.** Prompts live in `backend/prompts/v1/` (system prompt, recommend and refine templates, model parameters, few-shot examples). The server records `promptVersion` on each response and log row. A bigger change goes into a new folder, so old requests stay traceable. The files are owned by the user. See [backend/prompts/v1/README.md](backend/prompts/v1/README.md). Current parameters: temperature 0.9, top_p 0.95, max output 6144 tokens.
 
 **Caching.** An identical request (same snapshot, memory, prompt version and model) is answered from `ai_response_cache` for `AI_CACHE_TTL_SECONDS` (default 3600). The user can bypass it with Regenerate.
 

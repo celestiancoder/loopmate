@@ -7,6 +7,7 @@ import { getAudioRuntime } from '../../audio/audioRuntime';
 import type { DrumLane } from '../../domain/types';
 import { stepTicks } from '../../domain/ticks';
 import { toggleStep } from '../../store/actions';
+import { useGhostPattern } from '../../store/ghost';
 import { useProjectStore } from '../../store/projectStore';
 import { useUiStore } from '../../store/uiStore';
 import './drums.css';
@@ -21,6 +22,8 @@ const LANES: ReadonlyArray<{ lane: DrumLane; label: string }> = [
 const STEPS_PER_BAR = 16;
 export const PLAYING_CLASS = 'drum-cell--playing';
 export const ERROR_MESSAGE = 'Could not change that step';
+/** Steps a selected Suggestion would turn on. Faded and dashed, and not part of the Project (Req 8.26). */
+export const GHOST_CLASS = 'step--ghost';
 const ERROR_MS = 2000;
 
 export interface DrumGridHandle {
@@ -31,6 +34,8 @@ export interface DrumGridHandle {
 export const DrumGrid = forwardRef<DrumGridHandle>(function DrumGrid(_props, ref) {
   const trackId = useUiStore((s) => s.selectedTrackId);
   const pattern = useProjectStore((s) => s.doc.tracks.find((t) => t.id === trackId)?.drumPattern);
+  const ghostPattern = useGhostPattern(trackId);
+  const ghostSteps = ghostPattern?.kind === 'drums' ? ghostPattern.steps : null;
   const [error, setError] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const currentRef = useRef<number | null>(null);
@@ -112,6 +117,7 @@ export const DrumGrid = forwardRef<DrumGridHandle>(function DrumGrid(_props, ref
                   'drum-cell',
                   `drum-cell--${lane}`,
                   active ? 'drum-cell--active' : '',
+                  !active && ghostSteps?.[lane].includes(step) ? GHOST_CLASS : '',
                   step % 4 === 0 ? 'drum-cell--beat' : '',
                   step % STEPS_PER_BAR === 0 ? 'drum-cell--bar' : '',
                 ]

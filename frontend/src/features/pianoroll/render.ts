@@ -16,7 +16,9 @@ export const MAX_DEVICE_PIXEL_RATIO = 2;
 export type DrawContext = Pick<
   CanvasRenderingContext2D,
   'fillStyle' | 'strokeStyle' | 'lineWidth' | 'fillRect' | 'strokeRect' | 'clearRect' | 'setTransform'
->;
+> &
+  /** Optional: only the ghost outline uses it, and a context without it just draws a solid outline. */
+  Partial<Pick<CanvasRenderingContext2D, 'setLineDash'>>;
 
 /** What part of the roll is visible, in CSS pixels, and how it maps to ticks and pitches. */
 export interface Viewport {
@@ -160,6 +162,48 @@ export const drawNotes = (
       vp.rowHeight,
     );
   }
+};
+
+/** A note a Suggestion would add. Drawn faded and never hit-tested (Req 8.26). */
+export type GhostNote = Pick<Note, 'pitch' | 'startTick' | 'durationTick'>;
+
+/** Fill opacity of a ghost note (about 35 percent, design.md "Ghost_Preview"). */
+export const GHOST_ALPHA = 0.35;
+const GHOST_DASH: readonly number[] = [4, 3];
+
+/** `#rrggbb` as `rgba(r, g, b, alpha)`. */
+export const withAlpha = (hex: string, alpha: number): string => {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+};
+
+/**
+ * Layer 2, after the real notes: ghost notes in the track's layer colour at about 35 percent opacity,
+ * with a 1 px dashed outline, so they look different from real notes (Req 8.26).
+ */
+export const drawGhostNotes = (
+  ctx: DrawContext,
+  vp: Viewport,
+  notes: readonly GhostNote[],
+  colour: string,
+): void => {
+  if (notes.length === 0) return;
+  const range = visibleRange(vp);
+  ctx.setLineDash?.([...GHOST_DASH]);
+  ctx.lineWidth = 1;
+  for (const note of notes) {
+    const end = note.startTick + note.durationTick;
+    if (end < range.tickStart || note.startTick > range.tickEnd) continue;
+    if (note.pitch < range.pitchLow || note.pitch > range.pitchHigh) continue;
+    const x = tickToX(note.startTick, vp);
+    const y = pitchToY(note.pitch, vp);
+    const w = note.durationTick * vp.pxPerTick;
+    ctx.fillStyle = withAlpha(colour, GHOST_ALPHA);
+    ctx.fillRect(x, y, w, vp.rowHeight);
+    ctx.strokeStyle = colour;
+    ctx.strokeRect(x + 0.5, y + 0.5, Math.max(0, w - 1), vp.rowHeight - 1);
+  }
+  ctx.setLineDash?.([]);
 };
 
 export interface DragRect {

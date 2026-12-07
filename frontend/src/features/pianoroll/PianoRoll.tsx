@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { getAudioRuntime } from '../../audio/audioRuntime';
 import type { Note, TrackType } from '../../domain/types';
+import { useGhostPattern } from '../../store/ghost';
 import { useProjectStore } from '../../store/projectStore';
 import { useUiStore } from '../../store/uiStore';
 import { trackColour } from '../../ui/theme';
@@ -15,6 +16,7 @@ import { createInteractions, type Interactions } from './interactions';
 import {
   COLORS,
   MAX_PITCH,
+  drawGhostNotes,
   drawGrid,
   drawNotes,
   drawOverlay,
@@ -22,6 +24,7 @@ import {
   revealScrollRow,
   setupCanvas,
   tickToX,
+  type GhostNote,
   type Viewport,
 } from './render';
 import './pianoroll.css';
@@ -33,6 +36,7 @@ const INITIAL_SCROLL_ROW = 43;
 const DEFAULT_SIZE = { width: 800, height: 420 };
 
 const EMPTY_NOTES: readonly Note[] = [];
+const EMPTY_GHOST: readonly GhostNote[] = [];
 
 type Ctx = CanvasRenderingContext2D;
 const contextOf = (canvas: HTMLCanvasElement | null): Ctx | null => canvas?.getContext('2d') ?? null;
@@ -80,6 +84,9 @@ export function PianoRoll() {
   const scale = useProjectStore((s) => s.doc.settings.scale);
   const notes = track?.notes ?? EMPTY_NOTES;
   const trackType: TrackType | null = track?.type ?? null;
+  // Notes a selected Suggestion would add (Req 8.26). Derived from the suggestions, never from the Project_Store.
+  const ghostPattern = useGhostPattern(trackId);
+  const ghostNotes = ghostPattern?.kind === 'notes' ? ghostPattern.notes : EMPTY_GHOST;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLCanvasElement>(null);
@@ -92,6 +99,7 @@ export function PianoRoll() {
   const trackTypeRef = useRef<TrackType | null>(null);
   const notesDataRef = useRef<readonly Note[]>(EMPTY_NOTES);
   const selectedRef = useRef<ReadonlySet<string>>(new Set());
+  const ghostRef = useRef<readonly GhostNote[]>(EMPTY_GHOST);
   const vpRef = useRef<Viewport>({
     ...DEFAULT_SIZE,
     scrollTick: 0,
@@ -110,7 +118,10 @@ export function PianoRoll() {
   }, []);
   const paintNotes = useCallback(() => {
     const ctx = contextOf(notesRef.current);
-    if (ctx) drawNotes(ctx, vpRef.current, notesDataRef.current, selectedRef.current, trackColour(trackTypeRef.current));
+    if (!ctx) return;
+    const colour = trackColour(trackTypeRef.current);
+    drawNotes(ctx, vpRef.current, notesDataRef.current, selectedRef.current, colour);
+    drawGhostNotes(ctx, vpRef.current, ghostRef.current, colour); // faded, not clickable
   }, []);
   const paintOverlay = useCallback(() => {
     const ctx = contextOf(overlayRef.current);
@@ -139,7 +150,8 @@ export function PianoRoll() {
     trackTypeRef.current = trackType;
     notesDataRef.current = notes;
     selectedRef.current = new Set(selectedIds);
-  }, [trackId, trackType, notes, selectedIds]);
+    ghostRef.current = ghostNotes;
+  }, [trackId, trackType, notes, selectedIds, ghostNotes]);
 
   // Size, key and scale: resize the canvases and repaint the grid (in-scale shading, Req 1.5).
   useEffect(() => {
@@ -172,7 +184,7 @@ export function PianoRoll() {
   useEffect(() => {
     paintNotes();
     paintOverlay();
-  }, [notes, selectedIds, trackId, paintNotes, paintOverlay]);
+  }, [notes, selectedIds, trackId, ghostNotes, paintNotes, paintOverlay]);
 
   // Follow the container size.
   useEffect(() => {

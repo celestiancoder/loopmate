@@ -1,5 +1,5 @@
 # Model parameters for prompt version v1. See README.md for tuning notes.
-temperature: 0.8        # higher = more varied ideas, lower = safer and more repeatable
+temperature: 0.9        # higher = more varied ideas, lower = safer and more repeatable
 top_p: 0.95
-max_output_tokens: 4096 # thinking counts toward this cap; a runaway reply stops early and is logged as MAX_TOKENS
+max_output_tokens: 6144 # thinking counts toward this cap; a runaway reply stops early and is logged as MAX_TOKENS
 response_mime_type: application/json

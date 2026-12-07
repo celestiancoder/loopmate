@@ -11,6 +11,7 @@ import { checkSuggestion } from '../../domain/suggestionChecks';
 import type { AiRecommendResponse, NewDecision, Suggestion } from '../../domain/types';
 import { applyCandidate } from '../../store/actions';
 import { getState, useProjectStore } from '../../store/projectStore';
+import { resolveTargetTrack } from '../../store/selectors';
 import { buildValidatedSnapshot } from '../../store/snapshot';
 import { suggestionsStore, useSuggestionsStore } from '../../store/suggestionsStore';
 import { uiStore } from '../../store/uiStore';
@@ -187,6 +188,9 @@ export function CoProducerPanel({ onSave }: Props) {
       engine.startPreview(s); // replaces the previous preview
       previewedRef.current = true;
       suggestionsStore.getState().select(s.id);
+      // Show the target Track so the ghost is visible there (UI state only, the Project is untouched).
+      const target = resolveTargetTrack(getState().doc, s.layer);
+      if (target) uiStore.getState().selectTrack(target.id);
     } catch {
       setAudioNote(AUDIO_UNAVAILABLE);
     }
