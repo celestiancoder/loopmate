@@ -622,13 +622,13 @@ Conventions used in this plan:
     - Assert every explanation is at most 25 words, ghost note style via a recording fake canvas context
     - **Validates: Requirements 8.26, 8.27, 8.28, 8.29**
 
-- [ ] 43. (P1) Melody generation
-  - [ ]* 43.1 (P1) Implement `theory/melody.ts`
+- [x] 43. (P1) Melody generation
+  - [x]* 43.1 (P1) Implement `theory/melody.ts`
     - Seeded random walk over scale degrees within the register range (default 60 to 84, user setting 0 to 127), beat 1 chord tone when a chords Track exists
     - _Requirements: 6.10, 6.11_
-  - [ ]* 43.2 (P1) Add the melody generation and register controls to the generation UI
+  - [x]* 43.2 (P1) Add the melody generation and register controls to the generation UI
     - _Requirements: 6.10, 6.5, 6.6_
-  - [ ]* 43.3 (P1) Write tests for melody
+  - [x]* 43.3 (P1) Write tests for melody
     - At least 90 percent of pitches in scale, all pitches in the register range, beat 1 chord tone
     - _Requirements: 6.10, 6.11_
 

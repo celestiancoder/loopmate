@@ -94,7 +94,7 @@ The spec ranks every feature. The rule was: build all P0 first, build P1 only if
 | Priority | Meaning | Status |
 | --- | --- | --- |
 | **P0** | Required for the product to work | Built. See below. |
-| **P1** | Nice to have, only after all P0 | Not built (see below) |
+| **P1** | Nice to have, only after all P0 | Partly built (see below) |
 | **P2** | Future ideas, listed so the design does not block them | Not built, by design |
 
 **P0, built**
@@ -108,11 +108,10 @@ The spec ranks every feature. The rule was: build all P0 first, build P1 only if
 - Suggestion cards and pattern thumbnails written for beginners.
 - Extra, requested by the product owner: the branded home page and app shell (task 39.7).
 
-**P1, not built.** In the task list these are all unchecked and optional. The code has only a stub for them (for example `store/history.ts` records actions but there is no undo UI).
+**P1, built so far (tasks 41 to 43).** Undo and redo (one step per edit, generation or accepted suggestion), multi-select in the piano roll, the ghost preview of a selected suggestion, the "What is this?" glossary help on suggestion cards, and melody generation with an adjustable pitch range.
 
-- Undo and redo, multi-select in the piano roll.
-- Ghost preview of a suggestion on the piano roll, and "What is this?" glossary tooltips.
-- Melody generation.
+**P1, not built yet.** In the task list these are unchecked and optional.
+
 - MIDI export.
 - Autosave and JSON export or import.
 - "Modified" decisions (detecting that the user edited an accepted suggestion) and a cross-project taste profile.
@@ -121,7 +120,7 @@ The spec ranks every feature. The rule was: build all P0 first, build P1 only if
 - Google or GitHub sign-in, guest-to-account linking, automatic cleanup of old guest data.
 - Playwright smoke test, GitHub Actions CI, deployment configuration.
 
-Note that "melody" is already a valid layer the co-producer can suggest. What is not built is the separate melody *generator* in the Generate panel.
+**P2, documented only.** Using a user's public ListenBrainz listening history as an opt-in style hint for the co-producer (Requirement 25 in the spec). It is off by default and sends only a few genre and artist names, never a username.
 
 **P2, never built in this MVP.** Collaboration, multiple clips and an arrangement timeline, sample uploads and recording, more time signatures, mobile and Safari support, hosted-deployment hardening, teams, job queues, fine-tuned or self-hosted models, billing, and a learned taste model. The design keeps the seams for them (named store actions, a provider interface, an `owner_id` rule on every query, stored decision records), but none is implemented.
 
@@ -156,7 +155,6 @@ The final polish items (task 39.3 layout fit and error messaging, task 39.5 READ
 ## 8. Known limitations
 
 - **Small scope on purpose.** One loop-based project at a time, 4/4 time, major and natural minor scales, four drum sounds, synthesized sounds only. There is no song arrangement timeline.
-- **No undo or redo yet.** Deleting notes or accepting a suggestion cannot be undone from the UI (P1).
 - **Manual saving.** There is no autosave (P1). Unsaved changes are lost if the tab closes before saving.
 - **Decision memory is per project.** It does not carry over to a new project (the cross-project taste profile is P1). "Modified" decisions are not recorded, only accepted, rejected and refined.
 - **Fallback suggestions are plain.** Without Gemini the ideas come from fixed rules and are less varied.
