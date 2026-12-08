@@ -206,6 +206,18 @@
   flex-direction: column;
   gap: var(--space-2);
 }
+.generate-register {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.generate-register input {
+  width: 3.5rem;
+}
 .generate-panel [role='status'] {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);

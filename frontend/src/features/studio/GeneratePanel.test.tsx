@@ -121,3 +121,87 @@ describe('GeneratePanel', () => {
     expect(getState().doc).toBe(after);
   });
 });
+
+describe('GeneratePanel melody (Req 6.10, 6.11, 6.12, P1)', () => {
+  const melodyTrack = () => getState().doc.tracks.find((t) => t.type === 'melody')!;
+  const setRange = (low: string, high: string) => {
+    fireEvent.change(screen.getByLabelText('Lowest melody note'), { target: { value: low } });
+    fireEvent.change(screen.getByLabelText('Highest melody note'), { target: { value: high } });
+  };
+
+  it('Generate melody fills the melody track inside the default range, selects it and confirms', () => {
+    render(<GeneratePanel initialSeed={1} />);
+    click('Generate melody');
+    expect(melodyTrack().notes.length).toBeGreaterThan(0);
+    expect(melodyTrack().notes.every((n) => n.pitch >= 60 && n.pitch <= 84)).toBe(true);
+    expect(uiStore.getState().selectedTrackId).toBe(melodyTrack().id);
+    expect(screen.getByRole('status')).toHaveTextContent('Added melody');
+  });
+
+  it('is one undo step', () => {
+    render(<GeneratePanel initialSeed={1} />);
+    const before = getHistory().length;
+    click('Generate melody');
+    expect(getHistory()).toHaveLength(before + 1);
+  });
+
+  it('uses the range the user typed', () => {
+    render(<GeneratePanel initialSeed={1} />);
+    setRange('36', '55');
+    click('Generate melody');
+    expect(melodyTrack().notes.length).toBeGreaterThan(0);
+    expect(melodyTrack().notes.every((n) => n.pitch >= 36 && n.pitch <= 55)).toBe(true);
+  });
+
+  it('puts a chord tone of the chords track on beat 1 of each Bar', () => {
+    render(<GeneratePanel initialSeed={1} />);
+    click('Generate chords');
+    click('Generate melody');
+    const chords = chordsTrack().notes;
+    for (let bar = 0; bar < getState().doc.settings.loop.bars; bar++) {
+      const tick = bar * 1920;
+      const first = melodyTrack().notes.find((n) => n.startTick === tick)!;
+      const classes = new Set(chords.filter((c) => c.startTick === tick).map((c) => c.pitch % 12));
+      expect(classes.has(first.pitch % 12)).toBe(true);
+    }
+  });
+
+  it('shows a plain error and changes nothing for an invalid range', () => {
+    render(<GeneratePanel initialSeed={1} />);
+    const doc = getState().doc;
+    for (const [low, high] of [['70', '60'], ['-1', '60'], ['60', '128'], ['abc', '60'], ['', '60'], ['60.5', '70']] as const) {
+      setRange(low, high);
+      click('Generate melody');
+      expect(screen.getByRole('alert')).toHaveTextContent('whole numbers from 0 to 127');
+      expect(getState().doc).toBe(doc);
+    }
+  });
+
+  it('says it could not generate when the range holds no note of the scale', () => {
+    render(<GeneratePanel initialSeed={1} />);
+    const doc = getState().doc;
+    setRange('61', '61'); // C sharp is not in C major
+    click('Generate melody');
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not generate notes');
+    expect(getState().doc).toBe(doc);
+  });
+
+  it('Regenerate after a melody makes a different melody', () => {
+    render(<GeneratePanel initialSeed={1} />);
+    click('Generate melody');
+    const first = melodyTrack().notes.map((n) => [n.pitch, n.startTick, n.durationTick]);
+    click('Regenerate');
+    click('Replace');
+    const second = melodyTrack().notes.map((n) => [n.pitch, n.startTick, n.durationTick]);
+    expect(second).not.toEqual(first);
+  });
+
+  it('shows a plain error when there is no melody track', () => {
+    act(() => {
+      deleteTrack(melodyTrack().id);
+    });
+    render(<GeneratePanel initialSeed={1} />);
+    click('Generate melody');
+    expect(screen.getByRole('alert')).toHaveTextContent('no melody track');
+  });
+});
