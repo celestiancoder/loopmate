@@ -108,11 +108,10 @@ The spec ranks every feature. The rule was: build all P0 first, build P1 only if
 - Suggestion cards and pattern thumbnails written for beginners.
 - Extra, requested by the product owner: the branded home page and app shell (task 39.7).
 
-**P1, built so far (tasks 41 to 44).** Undo and redo (one step per edit, generation or accepted suggestion), multi-select in the piano roll, the ghost preview of a selected suggestion, the "What is this?" glossary help on suggestion cards, melody generation with an adjustable pitch range, and MIDI export (a download button that saves the song as a standard MIDI file).
+**P1, built so far (tasks 41 to 45).** Undo and redo (one step per edit, generation or accepted suggestion), multi-select in the piano roll, the ghost preview of a selected suggestion, the "What is this?" glossary help on suggestion cards, melody generation with an adjustable pitch range, MIDI export (a download button that saves the song as a standard MIDI file), autosave 30 seconds after the last change for projects already saved on the server, and project files (save a copy as JSON and open one again, with no connection needed).
 
 **P1, not built yet.** In the task list these are unchecked and optional.
 
-- Autosave and JSON export or import.
 - "Modified" decisions (detecting that the user edited an accepted suggestion) and a cross-project taste profile.
 - Offline evaluation harness for prompts.
 - 32-step drum patterns and per-track sound presets.
@@ -154,7 +153,7 @@ The final polish items (task 39.3 layout fit and error messaging, task 39.5 READ
 ## 8. Known limitations
 
 - **Small scope on purpose.** One loop-based project at a time, 4/4 time, major and natural minor scales, four drum sounds, synthesized sounds only. There is no song arrangement timeline.
-- **Manual saving.** There is no autosave (P1). Unsaved changes are lost if the tab closes before saving.
+- **First save is manual.** A project that was never saved is not autosaved, because its first save needs a name you chose. Until then, unsaved changes are lost if the tab closes.
 - **Decision memory is per project.** It does not carry over to a new project (the cross-project taste profile is P1). "Modified" decisions are not recorded, only accepted, rejected and refined.
 - **Fallback suggestions are plain.** Without Gemini the ideas come from fixed rules and are less varied.
 - **AI limits.** Gemini free-tier limits apply, and the free tier may allow Google to use submitted data, which the app tells the user before the first request. The server also limits requests per user. Guests have a tighter limit than signed-in users.

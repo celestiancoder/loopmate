@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { ApiStorageAdapter, type StorageAdapter } from '../../api/storageAdapter';
 import { isDirty, useProjectStore } from '../../store/projectStore';
+import { startAutosave } from './autosave';
 import { createSaveController, type SaveController, type SaveUiState } from './saveController';
 
 let defaults: { adapter: StorageAdapter; controller: SaveController } | null = null;
@@ -34,4 +35,12 @@ export function useBeforeUnloadWarning(dirty: boolean): void {
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
   }, [dirty]);
+}
+
+/** Saves an open, unsaved project 30 seconds after the last change (Req 12.14). */
+export function useAutosave(controller: SaveController): void {
+  useEffect(() => {
+    const autosave = startAutosave(controller);
+    return () => autosave.stop();
+  }, [controller]);
 }

@@ -643,11 +643,11 @@ Conventions used in this plan:
     - **Property 31: MIDI export round trip**
     - **Validates: Requirements 13.1, 13.2, 13.3**
 
-- [ ] 45. (P1) Autosave and JSON export and import
-  - [ ]* 45.1 (P1) Implement debounced autosave
+- [x] 45. (P1) Autosave and JSON export and import
+  - [x]* 45.1 (P1) Implement debounced autosave
     - 30 seconds after the last change, skipped while saving or in conflict
     - _Requirements: 12.14_
-  - [ ]* 45.2 (P1) Implement JSON export and import
+  - [x]* 45.2 (P1) Implement JSON export and import
     - Download in the browser, import with schema validation, errors that name the problem and add or change nothing, export offered when the API is unreachable
     - _Requirements: 12.15, 12.16, 17.6_
 

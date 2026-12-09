@@ -27,6 +27,7 @@ Loopmate is a browser studio where you write a short loop of music (drums, bass,
 - **Playback.** Tone.js playback with a smooth playhead, and a preview that plays a suggestion over your song without changing it.
 - **AI co-producer.** Up to 3 suggestions per request, each with a plain title, plain description, rationale, and a thumbnail. Accept, reject, or Refine with a short instruction (for example "make it simpler"). Pressing Play on a card also shows a faded **ghost preview** of its notes or steps on the target track (dashed outline, not clickable, not part of your song). A **What is this?** button on a card explains music words such as bass line, chords, hi-hat, kick, snare, key and BPM in plain language.
 - **MIDI export.** A download button in the studio's top bar saves your song as a standard MIDI file (format 1, one track per studio track, tempo and 4/4 included, drums on channel 10). Open it in a full music program to keep working. Muted tracks are included, and two overlapping notes of the same pitch are cut so the earlier one ends where the later one starts, because MIDI cannot hold both. An empty song shows "nothing to export" and makes no file.
+- **Autosave and project files.** A project that is already saved on the server saves itself 30 seconds after your last change (each new change restarts the wait, and it pauses during a save conflict or after your session expires). A project you never saved stays manual, because its first save needs a name you chose. Two buttons next to Save let you keep a copy as a file: **Save project file** downloads the whole project as a .loopmate.json file, and **Open project file** reads one back as a new, unsaved project (it asks first if you have unsaved changes). Both work without a connection. A bad file is refused with a message that names the problem and changes nothing, files up to 5 MB are accepted, and unknown fields in a file are ignored.
 - **Decision memory.** Past accepts, rejects and refinements shape later suggestions. A feature you reject twice for a layer is not suggested again.
 - **Accounts.** Email sign-in or **Try as guest**. Projects are saved per user, with conflict detection if you edit in two tabs.
 - **Demo project.** One click copies a ready-made song (drums and chords, no bass) into your account.
@@ -233,8 +234,8 @@ sequenceDiagram
 
 - **Out of scope:** mixing, recording, plugins, mastering, collaboration, AI vocals, waveform editing, sample uploads, training a custom model.
 - **P2 (not built):** documented in the spec so the architecture does not block them. Safari and mobile layouts are in this group.
-- **P1 (built so far):** undo and redo, multi-select, ghost preview, the "What is this?" help, melody generation and MIDI export (tasks 41 to 44).
-- **P1 (not built yet):** autosave and JSON export or import, modified-decision detection and the taste profile, evaluation harness, 32-step drums and sound presets, OAuth sign-in, Playwright smoke test and CI, deployment config. Check the checkboxes in `.kiro/specs/ai-music-co-producer/tasks.md` for the current state.
+- **P1 (built so far):** undo and redo, multi-select, ghost preview, the "What is this?" help, melody generation, MIDI export, autosave and project files (tasks 41 to 45).
+- **P1 (not built yet):** modified-decision detection and the taste profile, evaluation harness, 32-step drums and sound presets, OAuth sign-in, Playwright smoke test and CI, deployment config. Check the checkboxes in `.kiro/specs/ai-music-co-producer/tasks.md` for the current state.
 - **P2 (documented, not built):** using ListenBrainz listening history as an opt-in style hint (Requirement 25 in the spec).
 
 ### Known limitations

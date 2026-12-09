@@ -2,6 +2,7 @@
 // Format 1, 480 ticks per quarter note (the same as the Project's ticks, so times are copied, not converted).
 // One MIDI track per Studio Track. The first track also carries the tempo and the 4/4 time signature.
 // Drum lane steps are written on channel 10 with General MIDI percussion numbers (Req 13.2).
+import { replaceControls, safeFileStem } from './fileName';
 import { barTicks, PPQ, stepTicks } from './ticks';
 import type { DrumLane, ProjectDocument, Track, TrackType } from './types';
 
@@ -60,10 +61,6 @@ const ascii = (s: string): number[] => Array.from(s, (c) => c.charCodeAt(0));
 
 /** Meta event: FF type length data. */
 const meta = (type: number, data: number[]): number[] => [0xff, type, ...vlq(data.length), ...data];
-
-/** The text with every control character (code below 32, or 127) replaced by the replacement. */
-const replaceControls = (text: string, replacement: string): string =>
-  Array.from(text, (c) => (c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127 ? replacement : c)).join('');
 
 /** Track name as UTF-8 text, without control characters, at most 50 characters (the Track name limit). */
 function nameBytes(name: string): number[] {
@@ -189,12 +186,5 @@ export function exportMidi(doc: ProjectDocument): MidiExportResult {
 
 /** A safe file name for the download: no path or reserved characters, at most 80 characters, ends in .mid. */
 export function midiFileName(projectName: string): string {
-  const clean = replaceControls(projectName, '')
-    .replace(/[\\/:*?"<>|]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^\.+/, '')
-    .slice(0, 80)
-    .trim();
-  return `${clean || 'loopmate-song'}.mid`;
+  return `${safeFileStem(projectName)}.mid`;
 }

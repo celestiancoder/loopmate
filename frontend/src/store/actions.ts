@@ -321,6 +321,19 @@ export function newProject(name: string = DEFAULT_PROJECT_NAME): ActionResult {
   return { ok: true };
 }
 
+/**
+ * Opens a project read from a file (Req 12.15). It is not stored on the server yet, so it has no id and counts
+ * as unsaved: the next Save creates it. The document is validated first, and an invalid one changes nothing.
+ * Like `loadProject`, this replaces the whole Project and clears the undo history.
+ */
+export function importProject(name: string, document: ProjectDocument): ActionResult {
+  const error = validateProjectName(name) ?? validateDocument(document);
+  if (error) return { ok: false, error };
+  clearHistory();
+  commit(document, { ...createInitialMeta(name), version: 1, saveStatus: 'dirty' });
+  return { ok: true };
+}
+
 /** Renames the Project (1 to 100 characters). Not a document change, so it is not undoable. */
 export function renameProject(name: string): ActionResult {
   const error = validateProjectName(name);

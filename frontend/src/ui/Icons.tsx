@@ -57,6 +57,23 @@ export function DownloadIcon() {
   );
 }
 
+export function UploadIcon() {
+  return (
+    <svg {...common} className="icon icon-line">
+      <path d="M8 10.5v-8M4.8 5.4 8 2.2l3.2 3.2M3 13.5h10" />
+    </svg>
+  );
+}
+
+/** A page with a down arrow: "save a copy of the project as a file". */
+export function FileDownIcon() {
+  return (
+    <svg {...common} className="icon icon-line">
+      <path d="M9.5 2H4.5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V5zM9.5 2v3h3M8 6.8v4.4M6.2 9.6 8 11.4l1.8-1.8" />
+    </svg>
+  );
+}
+
 // Outline icons for the app shell and the home page. Same rule: hidden from screen readers.
 const line = { ...common, className: 'icon icon-line' } as const;
 

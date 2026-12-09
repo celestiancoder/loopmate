@@ -2,9 +2,10 @@ import { useState } from 'react';
 import type { StorageAdapter } from '../../api/storageAdapter';
 import { LoadingStatus, Spinner } from '../../ui/Feedback';
 import { ExportMidiButton } from './ExportMidiButton';
+import { ProjectFileButtons } from './ProjectFileButtons';
 import { Modal } from '../../ui/Modal';
 import { saveStatusText, type SaveController } from './saveController';
-import { getDefaultStorage, useBeforeUnloadWarning, useDirty, useSaveUi } from './useSaveController';
+import { getDefaultStorage, useAutosave, useBeforeUnloadWarning, useDirty, useSaveUi } from './useSaveController';
 
 interface Props {
   /** Injected in tests. The app uses the shared API-backed pair. */
@@ -20,6 +21,7 @@ export function ProjectBar({ storage }: Props) {
   const [demoBusy, setDemoBusy] = useState(false);
   const [reloading, setReloading] = useState(false);
   useBeforeUnloadWarning(dirty);
+  useAutosave(controller);
 
   const reloadServer = async () => {
     setReloading(true);
@@ -60,6 +62,8 @@ export function ProjectBar({ storage }: Props) {
         Open demo
       </button>
       <ExportMidiButton />
+      <ProjectFileButtons />
+      {ui.phase === 'unavailable' && <span className="project-export-notice">You can still save a copy to your computer.</span>}
       {demoBusy && <LoadingStatus className="busy-note">Opening the demo...</LoadingStatus>}
       {demoConfirm && (
         <Modal role="alertdialog" label="Please confirm" onEscape={() => setDemoConfirm(false)}>
