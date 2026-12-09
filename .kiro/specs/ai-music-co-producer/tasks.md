@@ -632,14 +632,14 @@ Conventions used in this plan:
     - At least 90 percent of pitches in scale, all pitches in the register range, beat 1 chord tone
     - _Requirements: 6.10, 6.11_
 
-- [ ] 44. (P1) MIDI export
-  - [ ]* 44.1 (P1) Implement the MIDI export module
+- [x] 44. (P1) MIDI export
+  - [x]* 44.1 (P1) Implement the MIDI export module
     - Format 1 file, one MIDI track per Studio Track, tempo and 4/4 events, drum lanes on channel 10 with General MIDI numbers 36, 38, 42, 46, no file for empty Projects, no partial file on failure
     - _Requirements: 13.1, 13.2, 13.4, 13.5_
-  - [ ]* 44.2 (P1) Add the export button and messages
+  - [x]* 44.2 (P1) Add the export button and messages
     - "Nothing to export" and "export failed" messages, Project unchanged
     - _Requirements: 13.1, 13.4, 13.5_
-  - [ ]* 44.3 (P1) Write property test for MIDI round trip
+  - [x]* 44.3 (P1) Write property test for MIDI round trip
     - **Property 31: MIDI export round trip**
     - **Validates: Requirements 13.1, 13.2, 13.3**
 

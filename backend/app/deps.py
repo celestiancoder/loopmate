@@ -151,9 +151,11 @@ def get_current_user(
 ) -> AuthUser:
     """Read `Authorization: Bearer <token>` and return the verified user, or 401."""
     if not authorization:
+        log.warning("token rejected: no_authorization_header")
         raise unauthorized()
     parts = authorization.split(" ")
     if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1]:
+        log.warning("token rejected: malformed_authorization_header")
         raise unauthorized()
     user = verifier.verify(parts[1])
     # Only for the access log, which hashes it. Set after verification, from `sub` only.

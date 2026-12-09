@@ -49,6 +49,14 @@ export function RedoIcon() {
   );
 }
 
+export function DownloadIcon() {
+  return (
+    <svg {...common} className="icon icon-line">
+      <path d="M8 2.5v8M4.8 7.6 8 10.8l3.2-3.2M3 13.5h10" />
+    </svg>
+  );
+}
+
 // Outline icons for the app shell and the home page. Same rule: hidden from screen readers.
 const line = { ...common, className: 'icon icon-line' } as const;
 

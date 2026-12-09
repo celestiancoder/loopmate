@@ -21,6 +21,22 @@
 .project-bar .loading-status {
   margin: 0;
 }
+/* Export button: icon only, same height as the other bar buttons. */
+.project-export {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  padding: 0.35rem 0.5rem;
+}
+.project-export-notice {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+.project-export-notice[data-kind='error'] {
+  color: var(--color-danger);
+}
 .project-notice {
   display: inline-flex;
   flex-wrap: wrap;

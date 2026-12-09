@@ -1,6 +1,7 @@
 """Default verifier: public-key (JWKS) verification of Supabase access tokens."""
 
 import json
+import logging
 import threading
 import time
 import urllib.request
@@ -17,6 +18,15 @@ from app.auth.verifier import (
     unauthorized,
     user_from_claims,
 )
+
+logger = logging.getLogger("app.auth")
+
+
+def _reject(reason: str):
+    """Logs why a token was refused (a short code only, never the token) and returns the 401 error."""
+    logger.warning("token rejected: %s", reason)
+    return unauthorized()
+
 
 # A callable returning the parsed JWKS document. Tests inject one (no network).
 JwksFetcher = Callable[[], dict[str, Any]]
@@ -94,17 +104,17 @@ class SupabaseJwksVerifier:
         if key is None:
             if not self._keys:
                 raise auth_unavailable()
-            raise unauthorized()
+            raise _reject("unknown_kid")
         return key
 
     def verify(self, token: str) -> AuthUser:
         try:
             header = jwt.get_unverified_header(token)
         except jwt.PyJWTError:
-            raise unauthorized() from None
+            raise _reject("unreadable_header") from None
         kid = header.get("kid")
         if header.get("alg") not in self.ALGORITHMS or not isinstance(kid, str):
-            raise unauthorized()
+            raise _reject(f"unsupported_alg:{header.get('alg')}" if isinstance(kid, str) else "missing_kid")
         key = self._key_for(kid)
         try:
             claims = jwt.decode(
@@ -115,8 +125,8 @@ class SupabaseJwksVerifier:
                 issuer=self._issuer,
                 options={"require": ["exp", "iss", "aud", "sub"]},
             )
-        except (jwt.PyJWTError, TypeError, ValueError):
+        except (jwt.PyJWTError, TypeError, ValueError) as exc:
             # TypeError/ValueError: the token's alg does not fit the key type of its kid
             # (for example ES256 header with an RSA key). That is a bad token, not a 500.
-            raise unauthorized() from None
+            raise _reject(type(exc).__name__) from None
         return user_from_claims(claims)

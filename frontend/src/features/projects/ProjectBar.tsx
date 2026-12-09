@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { StorageAdapter } from '../../api/storageAdapter';
 import { LoadingStatus, Spinner } from '../../ui/Feedback';
+import { ExportMidiButton } from './ExportMidiButton';
 import { Modal } from '../../ui/Modal';
 import { saveStatusText, type SaveController } from './saveController';
 import { getDefaultStorage, useBeforeUnloadWarning, useDirty, useSaveUi } from './useSaveController';
@@ -58,6 +59,7 @@ export function ProjectBar({ storage }: Props) {
       <button type="button" className="btn-ghost" onClick={requestDemo} disabled={saving} aria-busy={demoBusy}>
         Open demo
       </button>
+      <ExportMidiButton />
       {demoBusy && <LoadingStatus className="busy-note">Opening the demo...</LoadingStatus>}
       {demoConfirm && (
         <Modal role="alertdialog" label="Please confirm" onEscape={() => setDemoConfirm(false)}>

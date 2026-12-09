@@ -108,11 +108,10 @@ The spec ranks every feature. The rule was: build all P0 first, build P1 only if
 - Suggestion cards and pattern thumbnails written for beginners.
 - Extra, requested by the product owner: the branded home page and app shell (task 39.7).
 
-**P1, built so far (tasks 41 to 43).** Undo and redo (one step per edit, generation or accepted suggestion), multi-select in the piano roll, the ghost preview of a selected suggestion, the "What is this?" glossary help on suggestion cards, and melody generation with an adjustable pitch range.
+**P1, built so far (tasks 41 to 44).** Undo and redo (one step per edit, generation or accepted suggestion), multi-select in the piano roll, the ghost preview of a selected suggestion, the "What is this?" glossary help on suggestion cards, melody generation with an adjustable pitch range, and MIDI export (a download button that saves the song as a standard MIDI file).
 
 **P1, not built yet.** In the task list these are unchecked and optional.
 
-- MIDI export.
 - Autosave and JSON export or import.
 - "Modified" decisions (detecting that the user edited an accepted suggestion) and a cross-project taste profile.
 - Offline evaluation harness for prompts.
