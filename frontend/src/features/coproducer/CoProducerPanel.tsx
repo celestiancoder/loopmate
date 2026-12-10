@@ -29,6 +29,8 @@ import {
   rateLimitMessage,
 } from './aiMessages';
 import { isDisclosureConfirmed, rememberDisclosureConfirmed } from './disclosure';
+import { insertedNotes } from './modifiedTracker';
+import { getModifiedTracker } from './sharedModifiedTracker';
 import { Spinner } from '../../ui/Feedback';
 import './coproducer.css';
 
@@ -200,6 +202,7 @@ export function CoProducerPanel({ onSave }: Props) {
   const saveDecision = async (pid: string, decision: NewDecision) => {
     try {
       await createDecision(pid, decision); // a 409 resolves as already saved
+      if (decision.outcome === 'accepted') getModifiedTracker().markReady(decision.id); // its edits may be sent now
       setUnsaved((u) => (u?.decision.id === decision.id ? null : u));
     } catch {
       setUnsaved({ projectId: pid, decision });
@@ -224,6 +227,7 @@ export function CoProducerPanel({ onSave }: Props) {
       requestId: result?.requestId ?? null,
     });
     void saveDecision(pid, decision);
+    return decision;
   };
 
   const removeSuggestion = (id: string) => {
@@ -265,6 +269,8 @@ export function CoProducerPanel({ onSave }: Props) {
       setAcceptError(CANNOT_ADD_MESSAGE);
       return;
     }
+    const targetBefore = resolveTargetTrack(getState().doc, s.layer);
+    const beforeIds = new Set((targetBefore?.notes ?? []).map((n) => n.id));
     const applied = applyCandidate(s); // one store action, one version step
     if (!applied.ok) {
       setAcceptError(CANNOT_ADD_MESSAGE);
@@ -275,7 +281,18 @@ export function CoProducerPanel({ onSave }: Props) {
     uiStore.getState().revealNotes(applied.trackId);
     const track = getState().doc.tracks.find((t) => t.id === applied.trackId);
     setConfirmation(acceptConfirmation(track?.name ?? 'the track', s.pattern.kind === 'drums'));
-    record(s, 'accepted');
+    const decision = record(s, 'accepted');
+    // Remember which notes this accept inserted, so later edits can mark the decision as modified (Req 11.2).
+    const pid = getState().meta.projectId;
+    if (decision && pid !== null && s.pattern.kind === 'notes' && track) {
+      getModifiedTracker().track({
+        decisionId: decision.id,
+        projectId: pid,
+        trackId: track.id,
+        inserted: insertedNotes(beforeIds, track.notes),
+        before: beforeIds,
+      });
+    }
   };
 
   const reject = (s: Suggestion) => {

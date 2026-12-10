@@ -1,4 +1,4 @@
-"""Decision routes (Req 11.1, 11.3, 11.8, 11.9, 20.2, 20.15).
+"""Decision routes (Req 11.1, 11.2, 11.3, 11.8, 11.9, 20.2, 20.15).
 
 The owner id comes only from the verified token. The server computes `features` from the
 pattern using the project's loop length, and stores the features only.
@@ -14,7 +14,7 @@ from app.auth.verifier import AuthUser
 from app.db.repos import decisions as repo
 from app.db.repos import projects as projects_repo
 from app.deps import get_current_user, get_db
-from app.schemas.decision import DecisionCreate, DecisionRecordOut
+from app.schemas.decision import DecisionCreate, DecisionModify, DecisionRecordOut
 
 router = APIRouter(tags=["decisions"])
 
@@ -48,6 +48,22 @@ def create_decision(
         cited_decision_ids=body.cited_decision_ids,
         created_at=body.created_at,
     )
+
+
+@router.patch(
+    "/projects/{project_id}/decisions/{decision_id}",
+    response_model=DecisionRecordOut,
+    **_BY_ALIAS,
+)
+def modify_decision(
+    project_id: UUID,
+    decision_id: UUID,
+    body: DecisionModify,
+    user: AuthUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> DecisionRecordOut:
+    """Marks an accepted decision as modified after the user edited its notes (Req 11.2, P1)."""
+    return repo.mark_modified(db, user.id, project_id, decision_id, body.edit_summary)
 
 
 @router.get(

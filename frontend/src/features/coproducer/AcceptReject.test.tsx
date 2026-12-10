@@ -26,6 +26,8 @@ vi.mock('../../auth/useSession', () => ({
   useSession: () => ({ session: { user: { id: 'user-1' } }, status: 'ready', isAnonymous: false }),
 }));
 vi.mock('../../audio/audioRuntime', () => ({ getAudioRuntime: () => ({ engine: mocks.engine }) }));
+const tracker = vi.hoisted(() => ({ track: vi.fn(), markReady: vi.fn() }));
+vi.mock('./sharedModifiedTracker', () => ({ getModifiedTracker: () => tracker }));
 
 const bass = (id: string, startTick = 0): Suggestion => ({
   id,
@@ -77,6 +79,28 @@ async function setup(list: Suggestion[]) {
 }
 
 describe('accept and reject', () => {
+  it('accepting notes starts modified tracking with exactly the inserted notes, ready once the decision is stored (Req 11.2)', async () => {
+    await setup([bass('a')]);
+    click(/^Accept$/);
+    await flush();
+    const bassTrack = getState().doc.tracks.find((t) => t.type === 'bass')!;
+    expect(tracker.track).toHaveBeenCalledOnce();
+    const entry = tracker.track.mock.calls[0]![0];
+    expect(entry).toMatchObject({ decisionId: 'dec-1', projectId: 'p1', trackId: bassTrack.id });
+    expect([...entry.inserted.keys()]).toEqual(bassTrack.notes.map((n) => n.id));
+    expect(entry.before.size).toBe(0);
+    expect(tracker.markReady).toHaveBeenCalledWith('dec-1');
+  });
+
+  it('rejecting, and accepting drum steps, do not start modified tracking', async () => {
+    const drums: Suggestion = { ...bass('d'), layer: 'drums', pattern: { kind: 'drums', stepCount: 16, steps: { kick: [0], snare: [], closed_hat: [], open_hat: [] } } };
+    await setup([bass('r'), drums]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Reject$/ })[0] as HTMLElement);
+    click(/^Accept$/);
+    await flush();
+    expect(tracker.track).not.toHaveBeenCalled(); // markReady for the drums decision is a no-op without a tracked entry
+  });
+
   it('accept adds notes in one version step, selects the track and posts an accepted decision', async () => {
     await setup([bass('a'), bass('b')]);
     const before = getState().meta.version;

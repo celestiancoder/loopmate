@@ -25,11 +25,17 @@ from app.schemas.ai import (
 
 
 class EditSummary(Model):
-    """How the user changed an accepted suggestion (P1). Always null at MVP."""
+    """How the user changed the notes of an accepted suggestion (P1). Null until the user edits them."""
 
-    notes_added: int = _d("Number of notes added.")
-    notes_removed: int = _d("Number of notes removed.")
-    avg_pitch_shift: float = _d("Average pitch shift in semitones.")
+    notes_added: int = _d("Number of notes added.", ge=0, le=100_000)
+    notes_removed: int = _d("Number of notes removed.", ge=0, le=100_000)
+    avg_pitch_shift: float = _d("Average pitch shift in semitones.", ge=-127, le=127, allow_inf_nan=False)
+
+
+class DecisionModify(Model):
+    """Body of PATCH /projects/{id}/decisions/{decisionId}: marks an accepted decision as modified."""
+
+    edit_summary: EditSummary = _d("What the user changed after accepting.")
 
 
 class DecisionCreate(Model):

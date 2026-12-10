@@ -12,7 +12,7 @@ from fastapi import Depends, FastAPI, Header, Request
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.ai.memory import db_memory_source
+from app.ai.taste import make_memory_source
 from app.ai.orchestrator import AiOrchestrator
 from app.ai.providers.base import AiProvider
 from app.ai.providers.registry import ProviderConfigError, get_provider
@@ -114,7 +114,11 @@ def get_orchestrator(request: Request, db: Session = Depends(get_db)) -> AiOrche
         provider = _build_primary_provider(state.settings)
         state.ai_provider = provider
     return AiOrchestrator(
-        db, state.settings, primary=provider, fallback=RuleBasedProvider(), memory_source=db_memory_source
+        db,
+        state.settings,
+        primary=provider,
+        fallback=RuleBasedProvider(),
+        memory_source=make_memory_source(state.settings),
     )
 
 

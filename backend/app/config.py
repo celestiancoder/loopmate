@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     # Optional override of the folder that holds prompts/<version>/. Default: backend/prompts.
     prompts_dir: str | None = None
     ai_cache_ttl_seconds: int = 3600
+    # Taste_Profile (Req 11.11, P1): when a project has fewer than 5 decisions of its own, add a summary of the
+    # user's decisions in their other projects, recent ones counting more. Off by default.
+    taste_profile_enabled: bool = False
     # Quotas per verified user id.
     ai_quota_per_minute: int = 10
     ai_quota_per_day: int = 100

@@ -112,6 +112,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/decisions/{decision_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modify Decision
+         * @description Marks an accepted decision as modified after the user edited its notes (Req 11.2, P1).
+         */
+        patch: operations["modify_decision_api_v1_projects__project_id__decisions__decision_id__patch"];
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/ai/recommend": {
         parameters: {
             query?: never;
@@ -372,6 +392,14 @@ export interface components {
              */
             createdAt: string;
         };
+        /**
+         * DecisionModify
+         * @description Body of PATCH /projects/{id}/decisions/{decisionId}: marks an accepted decision as modified.
+         */
+        DecisionModify: {
+            /** @description What the user changed after accepting. */
+            editSummary: components["schemas"]["EditSummary"];
+        };
         /** DecisionRecordOut */
         DecisionRecordOut: {
             /**
@@ -472,7 +500,7 @@ export interface components {
         };
         /**
          * EditSummary
-         * @description How the user changed an accepted suggestion (P1). Always null at MVP.
+         * @description How the user changed the notes of an accepted suggestion (P1). Null until the user edits them.
          */
         EditSummary: {
             /**
@@ -1569,6 +1597,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modify_decision_api_v1_projects__project_id__decisions__decision_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                decision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionModify"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionRecordOut"];
+                };
             };
             /** @description Validation Error */
             422: {

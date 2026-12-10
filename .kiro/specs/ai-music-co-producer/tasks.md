@@ -651,11 +651,11 @@ Conventions used in this plan:
     - Download in the browser, import with schema validation, errors that name the problem and add or change nothing, export offered when the API is unreachable
     - _Requirements: 12.15, 12.16, 17.6_
 
-- [ ] 46. (P1) Modified detection and Taste_Profile
-  - [ ]* 46.1 (P1) Implement modified detection and `PATCH /decisions/{did}`
+- [x] 46. (P1) Modified detection and Taste_Profile
+  - [x]* 46.1 (P1) Implement modified detection and `PATCH /decisions/{did}`
     - Track inserted note ids (UI only), compute added, removed and average pitch shift on save or after 60 seconds idle, patch the outcome to `modified`
     - _Requirements: 11.2_
-  - [ ]* 46.2 (P1) Implement the Taste_Profile aggregation
+  - [x]* 46.2 (P1) Implement the Taste_Profile aggregation
     - Cross-project query with `0.5 ^ (age_days / 14)` weights, used by the orchestrator when a Project has fewer than 5 records
     - _Requirements: 11.11_
 

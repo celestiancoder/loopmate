@@ -1,6 +1,6 @@
 // Decisions client (Req 11.1, 11.8, 17.8, 17.9). Saves what the user did with a suggestion, lists the
 // project's decisions, and clears decision memory. The server computes features from the pattern.
-import type { DecisionRecord, NewDecision } from '../domain/types';
+import type { DecisionRecord, EditSummary, NewDecision } from '../domain/types';
 import { getApiClient, type ApiClient } from './client';
 import type { components } from './generated/schema';
 import { call, need } from './httpCall';
@@ -77,6 +77,29 @@ export async function listDecisions(projectId: string, limit?: number, client?: 
     ),
   );
   return data.map(mapDecision);
+}
+
+/**
+ * Marks an accepted decision as modified, with what the user changed (Req 11.2, P1).
+ * A missing decision (for example after the memory was cleared) rejects with NotFoundError, and a decision
+ * that was not accepted rejects with ApiRequestError 409.
+ */
+export async function modifyDecision(
+  projectId: string,
+  decisionId: string,
+  editSummary: EditSummary,
+  client?: ApiClient,
+): Promise<DecisionRecord> {
+  const api = pick(client);
+  const data = need(
+    await call(() =>
+      api.PATCH('/api/v1/projects/{project_id}/decisions/{decision_id}', {
+        params: { path: { project_id: projectId, decision_id: decisionId } },
+        body: { editSummary },
+      }),
+    ),
+  );
+  return mapDecision(data);
 }
 
 /** Deletes every decision of the project (Clear decision memory). */

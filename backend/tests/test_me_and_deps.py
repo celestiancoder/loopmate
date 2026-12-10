@@ -100,6 +100,7 @@ def test_no_endpoint_issues_tokens_or_guest_sessions():
         "/api/v1/projects/{project_id}",
         "/api/v1/projects/{project_id}/duplicate",
         "/api/v1/projects/{project_id}/decisions",
+        "/api/v1/projects/{project_id}/decisions/{decision_id}",  # PATCH: mark as modified (task 46.1)
         "/api/v1/projects/{project_id}/ai/recommend",
         "/api/v1/projects/{project_id}/ai/refine",
         "/api/v1/projects/{project_id}/ai/feedback",

@@ -98,6 +98,49 @@ def create_decision(
     return _to_out(row)
 
 
+def not_found_decision() -> AppError:
+    return AppError(404, "not_found", "Decision not found.")
+
+
+def not_accepted() -> AppError:
+    return AppError(409, "conflict", "Only an accepted decision can be marked as modified.")
+
+
+def mark_modified(
+    session: Session,
+    owner_id: uuid.UUID,
+    project_id: uuid.UUID,
+    decision_id: uuid.UUID,
+    summary: EditSummary,
+) -> DecisionRecordOut:
+    """Turn an accepted decision into 'modified' and store what changed (Req 11.2, P1).
+
+    Owner and project filtered, so another user's decision is the same 404 as a missing one. A decision
+    that is already 'modified' just gets its summary replaced (the user kept editing). Rejected and
+    refined decisions cannot become modified: 409.
+    """
+    _require_project(session, owner_id, project_id)
+    row = session.execute(
+        select(DecisionRecord)
+        .where(
+            DecisionRecord.id == decision_id,
+            DecisionRecord.owner_id == owner_id,
+            DecisionRecord.project_id == project_id,
+        )
+        .with_for_update()
+    ).scalar_one_or_none()
+    if row is None:
+        session.rollback()
+        raise not_found_decision()
+    if row.outcome not in ("accepted", "modified"):
+        session.rollback()
+        raise not_accepted()
+    row.outcome = "modified"
+    row.edit_summary = summary.model_dump(by_alias=True, mode="json")
+    session.commit()
+    return _to_out(row)
+
+
 def list_decisions(
     session: Session,
     owner_id: uuid.UUID,
@@ -111,6 +154,33 @@ def list_decisions(
         .where(DecisionRecord.owner_id == owner_id, DecisionRecord.project_id == project_id)
         .order_by(DecisionRecord.created_at.desc(), DecisionRecord.id)
         .limit(max(1, min(limit, MAX_LIST_LIMIT)))
+    ).scalars().all()
+    out = [_to_out(r) for r in rows]
+    session.rollback()  # end the read-only transaction
+    return out
+
+
+def list_owner_decisions(
+    session: Session,
+    owner_id: uuid.UUID,
+    *,
+    exclude_project_id: uuid.UUID,
+    since: dt.datetime,
+    limit: int = MAX_LIST_LIMIT * 2,
+) -> list[DecisionRecordOut]:
+    """The owner's decisions in all their OTHER projects since `since`, newest first (Taste_Profile, Req 11.11).
+
+    Filtered by `owner_id` only, so it can never reach another user's records. Capped at `limit` rows.
+    """
+    rows = session.execute(
+        select(DecisionRecord)
+        .where(
+            DecisionRecord.owner_id == owner_id,
+            DecisionRecord.project_id != exclude_project_id,
+            DecisionRecord.created_at >= since,
+        )
+        .order_by(DecisionRecord.created_at.desc(), DecisionRecord.id)
+        .limit(max(1, limit))
     ).scalars().all()
     out = [_to_out(r) for r in rows]
     session.rollback()  # end the read-only transaction
