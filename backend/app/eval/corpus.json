@@ -1,0 +1,882 @@
+{
+  "version": 1,
+  "samples": [
+    {
+      "name": "empty_song",
+      "description": "Nothing yet: what does it suggest first?",
+      "snapshot": {
+        "snapshotVersion": 1,
+        "bpm": 120,
+        "key": 0,
+        "scale": "major",
+        "loopBars": 4,
+        "tracks": [],
+        "chordsPerBar": [
+          [],
+          [],
+          [],
+          []
+        ],
+        "drumSteps": {
+          "kick": [],
+          "snare": [],
+          "closed_hat": [],
+          "open_hat": []
+        },
+        "missingLayers": [
+          "drums",
+          "bass",
+          "chords",
+          "melody"
+        ]
+      }
+    },
+    {
+      "name": "drums_only",
+      "description": "A basic backbeat and nothing else.",
+      "snapshot": {
+        "snapshotVersion": 1,
+        "bpm": 100,
+        "key": 0,
+        "scale": "major",
+        "loopBars": 4,
+        "tracks": [
+          {
+            "type": "drums",
+            "noteCount": 0,
+            "lowestPitch": null,
+            "highestPitch": null,
+            "avgVelocity": null,
+            "notesPerBar": 0
+          }
+        ],
+        "chordsPerBar": [
+          [],
+          [],
+          [],
+          []
+        ],
+        "drumSteps": {
+          "kick": [
+            0,
+            8,
+            16,
+            24,
+            32,
+            40,
+            48,
+            56
+          ],
+          "snare": [
+            4,
+            12,
+            20,
+            28,
+            36,
+            44,
+            52,
+            60
+          ],
+          "closed_hat": [
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            14,
+            16,
+            18,
+            20,
+            22,
+            24,
+            26,
+            28,
+            30,
+            32,
+            34,
+            36,
+            38,
+            40,
+            42,
+            44,
+            46,
+            48,
+            50,
+            52,
+            54,
+            56,
+            58,
+            60,
+            62
+          ],
+          "open_hat": []
+        },
+        "missingLayers": [
+          "bass",
+          "chords",
+          "melody"
+        ]
+      }
+    },
+    {
+      "name": "demo_no_bass",
+      "description": "Like the demo: drums and chords, no bass.",
+      "snapshot": {
+        "snapshotVersion": 1,
+        "bpm": 120,
+        "key": 0,
+        "scale": "major",
+        "loopBars": 4,
+        "tracks": [
+          {
+            "type": "drums",
+            "noteCount": 0,
+            "lowestPitch": null,
+            "highestPitch": null,
+            "avgVelocity": null,
+            "notesPerBar": 0
+          },
+          {
+            "type": "chords",
+            "noteCount": 12,
+            "lowestPitch": 48,
+            "highestPitch": 67,
+            "avgVelocity": 85,
+            "notesPerBar": 3.0
+          }
+        ],
+        "chordsPerBar": [
+          [
+            "C"
+          ],
+          [
+            "G"
+          ],
+          [
+            "Am"
+          ],
+          [
+            "F"
+          ]
+        ],
+        "drumSteps": {
+          "kick": [
+            0,
+            8,
+            16,
+            24,
+            32,
+            40,
+            48,
+            56
+          ],
+          "snare": [
+            4,
+            12,
+            20,
+            28,
+            36,
+            44,
+            52,
+            60
+          ],
+          "closed_hat": [
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            14,
+            16,
+            18,
+            20,
+            22,
+            24,
+            26,
+            28,
+            30,
+            32,
+            34,
+            36,
+            38,
+            40,
+            42,
+            44,
+            46,
+            48,
+            50,
+            52,
+            54,
+            56,
+            58,
+            60,
+            62
+          ],
+          "open_hat": []
+        },
+        "missingLayers": [
+          "bass",
+          "melody"
+        ]
+      }
+    },
+    {
+      "name": "minor_key",
+      "description": "A minor with drums and chords: notes must fit a minor scale.",
+      "snapshot": {
+        "snapshotVersion": 1,
+        "bpm": 92,
+        "key": 9,
+        "scale": "natural_minor",
+        "loopBars": 4,
+        "tracks": [
+          {
+            "type": "drums",
+            "noteCount": 0,
+            "lowestPitch": null,
+            "highestPitch": null,
+            "avgVelocity": null,
+            "notesPerBar": 0
+          },
+          {
+            "type": "chords",
+            "noteCount": 12,
+            "lowestPitch": 45,
+            "highestPitch": 64,
+            "avgVelocity": 80,
+            "notesPerBar": 3.0
+          }
+        ],
+        "chordsPerBar": [
+          [
+            "Am"
+          ],
+          [
+            "F"
+          ],
+          [
+            "C"
+          ],
+          [
+            "G"
+          ]
+        ],
+        "drumSteps": {
+          "kick": [
+            0,
+            10,
+            16,
+            26,
+            32,
+            42,
+            48,
+            58
+          ],
+          "snare": [
+            4,
+            12,
+            20,
+            28,
+            36,
+            44,
+            52,
+            60
+          ],
+          "closed_hat": [],
+          "open_hat": []
+        },
+        "missingLayers": [
+          "bass",
+          "melody"
+        ]
+      }
+    },
+    {
+      "name": "slow_chords",
+      "description": "70 BPM, E minor chords only: room for long notes.",
+      "snapshot": {
+        "snapshotVersion": 1,
+        "bpm": 70,
+        "key": 4,
+        "scale": "natural_minor",
+        "loopBars": 4,
+        "tracks": [
+          {
+            "type": "chords",
+            "noteCount": 12,
+            "lowestPitch": 47,
+            "highestPitch": 67,
+            "avgVelocity": 75,
+            "notesPerBar": 3.0
+          }
+        ],
+        "chordsPerBar": [
+          [
+            "Em"
+          ],
+          [
+            "C"
+          ],
+          [
+            "G"
+          ],
+          [
+            "D"
+          ]
+        ],
+        "drumSteps": {
+          "kick": [],
+          "snare": [],
+          "closed_hat": [],
+          "open_hat": []
+        },
+        "missingLayers": [
+          "drums",
+          "bass",
+          "melody"
+        ]
+      }
+    },
+    {
+      "name": "fast_drums_bass",
+      "description": "174 BPM in D minor with drums and bass, no chords.",
+      "snapshot": {
+        "snapshotVersion": 1,
+        "bpm": 174,
+        "key": 2,
+        "scale": "natural_minor",
+        "loopBars": 4,
+        "tracks": [
+          {
+            "type": "drums",
+            "noteCount": 0,
+            "lowestPitch": null,
+            "highestPitch": null,
+            "avgVelocity": null,
+            "notesPerBar": 0
+          },
+          {
+            "type": "bass",
+            "noteCount": 16,
+            "lowestPitch": 38,
+            "highestPitch": 50,
+            "avgVelocity": 100,
+            "notesPerBar": 4.0
+          }
+        ],
+        "chordsPerBar": [
+          [],
+          [],
+          [],
+          []
+        ],
+        "drumSteps": {
+          "kick": [
+            0,
+            10,
+            16,
+            26,
+            32,
+            42,
+            48,
+            58
+          ],
+          "snare": [
+            4,
+            12,
+            20,
+            28,
+            36,
+            44,
+            52,
+            60
+          ],
+          "closed_hat": [
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            14,
+            16,
+            18,
+            20,
+            22,
+            24,
+            26,
+            28,
+            30,
+            32,
+            34,
+            36,
+            38,
+            40,
+            42,
+            44,
+            46,
+            48,
+            50,
+            52,
+            54,
+            56,
+            58,
+            60,
+            62
+          ],
+          "open_hat": []
+        },
+        "missingLayers": [
+          "chords",
+          "melody"
+        ]
+      }
+    },
+    {
+      "name": "one_bar_loop",
+      "description": "The shortest loop: 1 bar, so 16 steps in total.",
+      "snapshot": {
+        "snapshotVersion": 1,
+        "bpm": 95,
+        "key": 7,
+        "scale": "major",
+        "loopBars": 1,
+        "tracks": [
+          {
+            "type": "drums",
+            "noteCount": 0,
+            "lowestPitch": null,
+            "highestPitch": null,
+            "avgVelocity": null,
+            "notesPerBar": 0
+          }
+        ],
+        "chordsPerBar": [
+          []
+        ],
+        "drumSteps": {
+          "kick": [
+            0,
+            6,
+            8
+          ],
+          "snare": [
+            4,
+            12
+          ],
+          "closed_hat": [],
+          "open_hat": []
+        },
+        "missingLayers": [
+          "bass",
+          "chords",
+          "melody"
+        ]
+      }
+    },
+    {
+      "name": "eight_bar_loop",
+      "description": "The longest loop: 8 bars of G major chords.",
+      "snapshot": {
+        "snapshotVersion": 1,
+        "bpm": 110,
+        "key": 7,
+        "scale": "major",
+        "loopBars": 8,
+        "tracks": [
+          {
+            "type": "chords",
+            "noteCount": 24,
+            "lowestPitch": 43,
+            "highestPitch": 66,
+            "avgVelocity": 85,
+            "notesPerBar": 3.0
+          }
+        ],
+        "chordsPerBar": [
+          [
+            "G"
+          ],
+          [
+            "D"
+          ],
+          [
+            "Em"
+          ],
+          [
+            "C"
+          ],
+          [
+            "G"
+          ],
+          [
+            "D"
+          ],
+          [
+            "Em"
+          ],
+          [
+            "C"
+          ]
+        ],
+        "drumSteps": {
+          "kick": [],
+          "snare": [],
+          "closed_hat": [],
+          "open_hat": []
+        },
+        "missingLayers": [
+          "drums",
+          "bass",
+          "melody"
+        ]
+      }
+    },
+    {
+      "name": "almost_complete",
+      "description": "F major with drums, bass and chords: only the melody is missing.",
+      "snapshot": {
+        "snapshotVersion": 1,
+        "bpm": 118,
+        "key": 5,
+        "scale": "major",
+        "loopBars": 4,
+        "tracks": [
+          {
+            "type": "drums",
+            "noteCount": 0,
+            "lowestPitch": null,
+            "highestPitch": null,
+            "avgVelocity": null,
+            "notesPerBar": 0
+          },
+          {
+            "type": "bass",
+            "noteCount": 16,
+            "lowestPitch": 41,
+            "highestPitch": 53,
+            "avgVelocity": 95,
+            "notesPerBar": 4.0
+          },
+          {
+            "type": "chords",
+            "noteCount": 12,
+            "lowestPitch": 53,
+            "highestPitch": 72,
+            "avgVelocity": 85,
+            "notesPerBar": 3.0
+          }
+        ],
+        "chordsPerBar": [
+          [
+            "F"
+          ],
+          [
+            "C"
+          ],
+          [
+            "Dm"
+          ],
+          [
+            "C"
+          ]
+        ],
+        "drumSteps": {
+          "kick": [
+            0,
+            8,
+            16,
+            24,
+            32,
+            40,
+            48,
+            56
+          ],
+          "snare": [
+            4,
+            12,
+            20,
+            28,
+            36,
+            44,
+            52,
+            60
+          ],
+          "closed_hat": [
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            14,
+            16,
+            18,
+            20,
+            22,
+            24,
+            26,
+            28,
+            30,
+            32,
+            34,
+            36,
+            38,
+            40,
+            42,
+            44,
+            46,
+            48,
+            50,
+            52,
+            54,
+            56,
+            58,
+            60,
+            62
+          ],
+          "open_hat": []
+        },
+        "missingLayers": [
+          "melody"
+        ]
+      }
+    },
+    {
+      "name": "full_song",
+      "description": "Every layer is there: it can only improve one.",
+      "snapshot": {
+        "snapshotVersion": 1,
+        "bpm": 124,
+        "key": 0,
+        "scale": "major",
+        "loopBars": 4,
+        "tracks": [
+          {
+            "type": "drums",
+            "noteCount": 0,
+            "lowestPitch": null,
+            "highestPitch": null,
+            "avgVelocity": null,
+            "notesPerBar": 0
+          },
+          {
+            "type": "bass",
+            "noteCount": 16,
+            "lowestPitch": 36,
+            "highestPitch": 48,
+            "avgVelocity": 100,
+            "notesPerBar": 4.0
+          },
+          {
+            "type": "chords",
+            "noteCount": 12,
+            "lowestPitch": 48,
+            "highestPitch": 67,
+            "avgVelocity": 85,
+            "notesPerBar": 3.0
+          },
+          {
+            "type": "melody",
+            "noteCount": 24,
+            "lowestPitch": 64,
+            "highestPitch": 79,
+            "avgVelocity": 90,
+            "notesPerBar": 6.0
+          }
+        ],
+        "chordsPerBar": [
+          [
+            "C"
+          ],
+          [
+            "Am"
+          ],
+          [
+            "F"
+          ],
+          [
+            "G"
+          ]
+        ],
+        "drumSteps": {
+          "kick": [
+            0,
+            8,
+            16,
+            24,
+            32,
+            40,
+            48,
+            56
+          ],
+          "snare": [
+            4,
+            12,
+            20,
+            28,
+            36,
+            44,
+            52,
+            60
+          ],
+          "closed_hat": [
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            14,
+            16,
+            18,
+            20,
+            22,
+            24,
+            26,
+            28,
+            30,
+            32,
+            34,
+            36,
+            38,
+            40,
+            42,
+            44,
+            46,
+            48,
+            50,
+            52,
+            54,
+            56,
+            58,
+            60,
+            62
+          ],
+          "open_hat": []
+        },
+        "missingLayers": []
+      }
+    },
+    {
+      "name": "melody_only",
+      "description": "A major with only a melody: chords and rhythm are missing.",
+      "snapshot": {
+        "snapshotVersion": 1,
+        "bpm": 105,
+        "key": 9,
+        "scale": "major",
+        "loopBars": 4,
+        "tracks": [
+          {
+            "type": "melody",
+            "noteCount": 20,
+            "lowestPitch": 64,
+            "highestPitch": 81,
+            "avgVelocity": 88,
+            "notesPerBar": 5.0
+          }
+        ],
+        "chordsPerBar": [
+          [],
+          [],
+          [],
+          []
+        ],
+        "drumSteps": {
+          "kick": [],
+          "snare": [],
+          "closed_hat": [],
+          "open_hat": []
+        },
+        "missingLayers": [
+          "drums",
+          "bass",
+          "chords"
+        ]
+      }
+    },
+    {
+      "name": "sparse_hats",
+      "description": "B minor at 85 BPM with chords and only hi-hats.",
+      "snapshot": {
+        "snapshotVersion": 1,
+        "bpm": 85,
+        "key": 11,
+        "scale": "natural_minor",
+        "loopBars": 4,
+        "tracks": [
+          {
+            "type": "drums",
+            "noteCount": 0,
+            "lowestPitch": null,
+            "highestPitch": null,
+            "avgVelocity": null,
+            "notesPerBar": 0
+          },
+          {
+            "type": "chords",
+            "noteCount": 12,
+            "lowestPitch": 47,
+            "highestPitch": 66,
+            "avgVelocity": 80,
+            "notesPerBar": 3.0
+          }
+        ],
+        "chordsPerBar": [
+          [
+            "Bm"
+          ],
+          [
+            "G"
+          ],
+          [
+            "D"
+          ],
+          [
+            "A"
+          ]
+        ],
+        "drumSteps": {
+          "kick": [],
+          "snare": [],
+          "closed_hat": [
+            0,
+            4,
+            8,
+            12,
+            16,
+            20,
+            24,
+            28,
+            32,
+            36,
+            40,
+            44,
+            48,
+            52,
+            56,
+            60
+          ],
+          "open_hat": [
+            14,
+            30,
+            46,
+            62
+          ]
+        },
+        "missingLayers": [
+          "bass",
+          "melody"
+        ]
+      }
+    }
+  ]
+}
