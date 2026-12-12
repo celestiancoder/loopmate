@@ -4,6 +4,10 @@ import { SUPABASE_TIMEOUT_MS } from './useSession';
 export const UNAVAILABLE_MESSAGE =
   'Sign-in is unavailable right now. The service may be paused or your connection may be down. Please try again in a moment.';
 
+export const ALREADY_EXISTS_MESSAGE = 'An account with this email already exists. Try signing in instead.';
+export const LINKING_OFF_MESSAGE =
+  'Turning a guest into an account is not switched on for this app yet. Save your project as a file to keep it.';
+
 interface AuthErrorLike {
   message?: string;
   code?: string;
@@ -19,8 +23,16 @@ export function plainAuthError(error: AuthErrorLike): string {
   if (code === 'email_not_confirmed' || text.includes('email not confirmed')) {
     return 'Please confirm your email first. Check your inbox for the confirmation link.';
   }
-  if (code === 'user_already_exists' || text.includes('already registered')) {
-    return 'An account with this email already exists. Try signing in instead.';
+  if (
+    code === 'user_already_exists' ||
+    code === 'email_exists' ||
+    text.includes('already registered') ||
+    text.includes('already been registered')
+  ) {
+    return ALREADY_EXISTS_MESSAGE;
+  }
+  if (code === 'manual_linking_disabled' || text.includes('manual linking')) {
+    return LINKING_OFF_MESSAGE;
   }
   if (code === 'weak_password' || text.includes('password should')) {
     return 'That password is too weak. Use at least 6 characters, and a mix of letters and numbers is better.';

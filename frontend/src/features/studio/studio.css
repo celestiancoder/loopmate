@@ -70,6 +70,45 @@
   background: var(--color-warning-bg);
   border-bottom: 1px solid var(--color-warning-border);
   font-size: var(--font-size-sm);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.guest-banner button {
+  min-height: 1.8rem;
+  padding: 0.15rem 0.7rem;
+  font-size: var(--font-size-sm);
+}
+.guest-banner--done {
+  color: var(--color-text);
+  background: var(--color-surface-2);
+  border-bottom-color: var(--color-border);
+}
+.guest-link-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.guest-link-form label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.guest-link-form input {
+  min-width: 14rem;
+}
+.guest-link-error,
+.guest-link-info {
+  flex-basis: 100%;
+  margin: 0;
+}
+.guest-link-error {
+  color: var(--color-danger);
+}
+.guest-link-info {
+  color: var(--color-text-muted);
 }
 
 /* First-session hint: one compact row so the studio still fits the screen. */

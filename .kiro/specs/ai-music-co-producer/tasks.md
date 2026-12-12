@@ -659,11 +659,11 @@ Conventions used in this plan:
     - Cross-project query with `0.5 ^ (age_days / 14)` weights, used by the orchestrator when a Project has fewer than 5 records
     - _Requirements: 11.11_
 
-- [ ] 47. (P1) Evaluation_Harness
-  - [ ]* 47.1 (P1) Implement `python -m app.eval`
+- [x] 47. (P1) Evaluation_Harness
+  - [x]* 47.1 (P1) Implement `python -m app.eval`
     - Corpus of at least 10 snapshots, real or mock provider, report schema-valid rate, validator pass rate, fallback rate, mean latency
     - _Requirements: 22.10_
-  - [ ]* 47.2 (P1) Add two-prompt-version comparison
+  - [x]* 47.2 (P1) Add two-prompt-version comparison
     - Side-by-side metrics for two prompt versions
     - _Requirements: 22.11_
 
@@ -679,10 +679,10 @@ Conventions used in this plan:
   - [ ]* 49.1 (P1) Add Google or GitHub sign-in
     - Use the provider the user chooses, backend treats the token like any other
     - _Requirements: 21.19_
-  - [ ]* 49.2 (P1) Add guest-to-account linking
+  - [x]* 49.2 (P1) Add guest-to-account linking
     - Convert an Anonymous_User with email and password, projects and records remain
     - _Requirements: 21.20_
-  - [ ]* 49.3 (P1) Implement the anonymous cleanup command
+  - [x]* 49.3 (P1) Implement the anonymous cleanup command
     - Delete Projects, Decision_Records and log entries of Anonymous_Users older than the configured age (default 30 days), report counts
     - _Requirements: 21.21_
 

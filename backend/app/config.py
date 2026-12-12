@@ -58,8 +58,10 @@ class Settings(BaseSettings):
     # Quotas per verified user id.
     ai_quota_per_minute: int = 10
     ai_quota_per_day: int = 100
-    ai_anon_quota_per_minute: int = 3
-    ai_anon_quota_per_day: int = 20
+    # Guests (anonymous users) get a small allowance, so a script that creates many guests cannot use up the
+    # Gemini quota. Each guest can still try the co-producer a few times.
+    ai_anon_quota_per_minute: int = 2
+    ai_anon_quota_per_day: int = 5
     # Guests with no activity for this many days are removed by the cleanup command.
     anon_cleanup_age_days: int = 30
 

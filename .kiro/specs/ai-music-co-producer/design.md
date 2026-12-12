@@ -686,7 +686,7 @@ class TokenVerifier(Protocol):
 
 ### Guest mode and quotas
 
-Guests are normal Supabase users with `is_anonymous: true`. The only code difference is the quota table (`ANON_AI_PER_MINUTE=3`, `ANON_AI_PER_DAY=20`, registered `10` and a configurable daily number). Be aware: Supabase limits anonymous sign-ins to 30 per hour per IP by default. A room of judges on one network could hit that, so raise it in the dashboard before a live demo.
+Guests are normal Supabase users with `is_anonymous: true`. The only code difference is the quota table (`ANON_AI_PER_MINUTE=2`, `ANON_AI_PER_DAY=5`, registered `10` and a configurable daily number). Be aware: Supabase limits anonymous sign-ins to 30 per hour per IP by default. A room of judges on one network could hit that, so raise it in the dashboard before a live demo.
 
 ## Audio playback and synchronization design
 

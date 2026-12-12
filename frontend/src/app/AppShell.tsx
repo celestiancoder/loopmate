@@ -9,6 +9,7 @@ import { useSidebarState } from './useSidebarState';
 import type { StorageAdapter } from '../api/storageAdapter';
 import { getAudioRuntime } from '../audio/audioRuntime';
 import { GuestBanner } from '../auth/GuestBanner';
+import type { LinkUser } from '../auth/linkAccount';
 import { HomePage } from '../features/home/HomePage';
 import { ProjectBar } from '../features/projects/ProjectBar';
 import { ProjectList } from '../features/projects/ProjectList';
@@ -28,11 +29,13 @@ export interface AppShellProps {
   userId: string;
   email: string | null;
   isAnonymous: boolean;
+  /** The signed-in user for the "keep my work" flow (task 49.2). Without it the banner only shows the guest text. */
+  account?: LinkUser;
   /** Injected in tests. The app uses the shared API-backed pair. */
   storage?: { adapter: StorageAdapter; controller: SaveController };
 }
 
-export function AppShell({ userId, email, isAnonymous, storage }: AppShellProps) {
+export function AppShell({ userId, email, isAnonymous, account, storage }: AppShellProps) {
   const { adapter, controller } = storage ?? getDefaultStorage();
   const { view, navigate } = useHashRoute();
   const { collapsed, toggle } = useSidebarState(view === 'studio');
@@ -163,7 +166,7 @@ export function AppShell({ userId, email, isAnonymous, storage }: AppShellProps)
           onOpenProfile={() => setProfileOpen(true)}
         />
         <div className="shell-main">
-          {isAnonymous && <GuestBanner />}
+          {account ? <GuestBanner user={account} /> : isAnonymous && <GuestBanner />}
           <WebAudioWarning />
           <div id={MAIN_ID} className="shell-content" tabIndex={-1}>
             {view === 'home' ? (

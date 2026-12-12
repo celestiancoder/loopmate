@@ -29,7 +29,7 @@ Loopmate is a browser studio where you write a short loop of music (drums, bass,
 - **MIDI export.** A download button in the studio's top bar saves your song as a standard MIDI file (format 1, one track per studio track, tempo and 4/4 included, drums on channel 10). Open it in a full music program to keep working. Muted tracks are included, and two overlapping notes of the same pitch are cut so the earlier one ends where the later one starts, because MIDI cannot hold both. An empty song shows "nothing to export" and makes no file.
 - **Autosave and project files.** A project that is already saved on the server saves itself 30 seconds after your last change (each new change restarts the wait, and it pauses during a save conflict or after your session expires). A project you never saved stays manual, because its first save needs a name you chose. Two buttons next to Save let you keep a copy as a file: **Save project file** downloads the whole project as a .loopmate.json file, and **Open project file** reads one back as a new, unsaved project (it asks first if you have unsaved changes). Both work without a connection. A bad file is refused with a message that names the problem and changes nothing, files up to 5 MB are accepted, and unknown fields in a file are ignored.
 - **Decision memory.** Past accepts, rejects, refinements and edits shape later suggestions. A feature you reject twice for a layer is not suggested again. If you change the notes of an accepted idea (move, add or remove notes), the decision becomes **modified** with a short summary (notes added, removed, average pitch shift), sent when you save or after 60 seconds without an edit. An optional **taste profile** (`TASTE_PROFILE_ENABLED=true` in `backend/.env`, off by default) lets a project with fewer than 5 decisions also use your choices from your other projects, where a decision counts half as much every 14 days. It never blocks a feature on its own and is never cited.
-- **Accounts.** Email sign-in or **Try as guest**. Projects are saved per user, with conflict detection if you edit in two tabs.
+- **Accounts.** Email sign-in or **Try as guest**. Projects are saved per user, with conflict detection if you edit in two tabs. A guest can press **Keep my work** in the guest banner to turn the guest into a real account: confirm an email, then set a password. The user id stays the same, so every project and decision stays. Guests get a small AI allowance (5 requests a day).
 - **Demo project.** One click copies a ready-made song (drums and chords, no bass) into your account.
 
 ## 3-minute demo
@@ -201,7 +201,7 @@ sequenceDiagram
 
 **Caching.** An identical request (same snapshot, memory, prompt version and model) is answered from `ai_response_cache` for `AI_CACHE_TTL_SECONDS` (default 3600). The user can bypass it with Regenerate.
 
-**Quotas.** Per verified user id, counted from `ai_request_logs`: registered users 10 per minute and 100 per day, guests 3 per minute and 20 per day (all configurable). Only requests that actually called Gemini count. Cache hits and rule-based-only answers are free. Going over the limit returns 429 with `Retry-After`. One request per project can run at a time.
+**Quotas.** Per verified user id, counted from `ai_request_logs`: registered users 10 per minute and 100 per day, guests 2 per minute and 5 per day (all configurable). Only requests that actually called Gemini count. Cache hits and rule-based-only answers are free. Going over the limit returns 429 with `Retry-After`. One request per project can run at a time.
 
 **Privacy.** The snapshot has no names or free text. Logs hold ids, timings, outcomes and validator reason codes, never prompts, keys, tokens or project contents. The user id in logs is a salted hash of the token's `sub`. The browser shows a privacy notice at sign-in.
 
@@ -234,15 +234,15 @@ sequenceDiagram
 
 - **Out of scope:** mixing, recording, plugins, mastering, collaboration, AI vocals, waveform editing, sample uploads, training a custom model.
 - **P2 (not built):** documented in the spec so the architecture does not block them. Safari and mobile layouts are in this group.
-- **P1 (built so far):** undo and redo, multi-select, ghost preview, the "What is this?" help, melody generation, MIDI export, autosave and project files, modified detection and the taste profile (tasks 41 to 46).
-- **P1 (not built yet):** evaluation harness, 32-step drums and sound presets, OAuth sign-in, Playwright smoke test and CI, deployment config. Check the checkboxes in `.kiro/specs/ai-music-co-producer/tasks.md` for the current state.
+- **P1 (built so far):** undo and redo, multi-select, ghost preview, the "What is this?" help, melody generation, MIDI export, autosave and project files, modified detection and the taste profile, the evaluation harness (tasks 41 to 47), and guest-to-account linking with guest cleanup (49.2, 49.3).
+- **P1 (not built yet):** 32-step drums and sound presets (48), Google or GitHub sign-in (49.1), CAPTCHA for guest sign-in, Playwright smoke test and CI, deployment config. Check the checkboxes in `.kiro/specs/ai-music-co-producer/tasks.md` for the current state.
 - **P2 (documented, not built):** using ListenBrainz listening history as an opt-in style hint (Requirement 25 in the spec).
 
 ### Known limitations
 
 - **Gemini free tier.** It can return 503 or time out under load. The app then falls back to the rule-based helper and says so.
 - **Distant database region.** The Supabase region is fixed at project creation. A far region makes every query slow (see [Pooler or direct connection](#2-pooler-or-direct-connection)).
-- **Guest abuse.** Anonymous sign-in has no CAPTCHA. Per-user AI limits protect the Gemini quota.
+- **Guest abuse.** Guest sign-in has no CAPTCHA yet, and Supabase's CAPTCHA option must stay off until a widget is added (see the abuse note in Setup). The guest AI limit (5 requests a day) protects the Gemini quota meanwhile.
 - **Memory window.** Only the newest 500 decision records of a project are used.
 - **Free-tier pauses.** A paused Supabase project makes sign-in and saving fail until restored.
 
@@ -313,7 +313,7 @@ macOS/Linux: use `cp` instead of `Copy-Item`, and `/` instead of `\`.
 ### 1. Create and configure the Supabase project
 
 1. In Supabase, create a new project. Save the database password somewhere safe.
-2. **Authentication > Sign In / Providers:** keep Email enabled and turn on **Allow anonymous sign-ins**. Without this, the guest button fails.
+2. **Authentication > Sign In / Providers:** keep Email enabled, turn on **Allow anonymous sign-ins** (without it the guest button fails) and turn on **Allow manual linking** (without it **Keep my work** shows "not switched on"). Supabase needs manual linking to attach an email to a guest.
 3. **Project Settings > API:** copy the project URL and the publishable (anon) key.
    - `frontend/.env.local`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
    - `backend/.env`: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_JWKS_URL` (the project URL plus `/auth/v1/.well-known/jwks.json`). Keep `JWT_VERIFY_MODE=jwks`. Only an older project that uses a shared secret needs `JWT_VERIFY_MODE=hs256` and `SUPABASE_JWT_SECRET`.
@@ -322,7 +322,7 @@ macOS/Linux: use `cp` instead of `Copy-Item`, and `/` instead of `\`.
 
 Secret rules: the Gemini key, database password and JWT secret are backend-only. Never put them in a `VITE_` variable, because everything with that prefix is shipped to the browser. The frontend refuses to start if it finds one.
 
-**Abuse note for guests:** anonymous sign-in has no CAPTCHA yet. CAPTCHA or other abuse protection is a P1 item (built only after all P0 work). Until then, the per-user AI limits protect your Gemini quota. Guests get lower limits (`AI_ANON_QUOTA_PER_MINUTE=3`, `AI_ANON_QUOTA_PER_DAY=20`) than registered users (10 per minute, 100 per day). Guests with no activity are removed by the cleanup command after `ANON_CLEANUP_AGE_DAYS`.
+**Abuse note for guests:** guests get small AI limits (`AI_ANON_QUOTA_PER_MINUTE=2`, `AI_ANON_QUOTA_PER_DAY=5`) against 10 per minute and 100 per day for registered users, so a script that creates many guests cannot use up the Gemini quota quickly. Supabase limits anonymous sign-ins per IP address too. **CAPTCHA is not built:** Supabase's CAPTCHA option (Authentication > Bot and Abuse Protection) applies to sign-up, sign-in and guest sign-in, and each of those calls must then send a token from an hCaptcha or Turnstile widget on the page. This app has no widget yet, so **do not turn that option on**, or every sign-in fails. Old guest data is removed with the cleanup command (see [Clean up old guests](#clean-up-old-guests)).
 
 ### 2. Pooler or direct connection
 
@@ -404,6 +404,17 @@ cd backend
 python -m app.seed --owner <user-uuid>
 ```
 
+### Clean up old guests
+
+Deletes the projects, decisions and AI request logs of guests with no activity for `ANON_CLEANUP_AGE_DAYS` (default 30). Without `--yes` it only reports what it would delete. It reads Supabase's `auth.users` to tell guests apart, so a guest who used **Keep my work** is never touched, and it refuses to run against a database without Supabase Auth. It does not delete the empty guest accounts in Supabase Auth (that needs the service-role key, which this app does not use).
+
+```powershell
+docker compose run --rm --no-deps api python -m app.cleanup_guests          # report only
+docker compose run --rm --no-deps api python -m app.cleanup_guests --yes    # delete
+```
+
+Run it by hand or from a scheduler. It prints counts only, never user ids.
+
 ## Tests
 
 From the repo root, run everything:
@@ -427,6 +438,37 @@ cd frontend; npm run lint:deps
 
 Tests never call the real Gemini API or a real Supabase project. They use a mock AI provider and a mock token verifier, and the backend test run blocks network sockets.
 
+## Measuring the AI (evaluation harness)
+
+`python -m app.eval` sends a fixed set of 12 sample songs (`backend/app/eval/corpus.json`: an empty song, drums only, the demo, a minor key, 70 and 174 BPM, 1-bar and 8-bar loops, an almost complete and a complete song, and more) through the same input building, provider call and validator the app uses. It makes one call per song with no retry and no cache, writes nothing to the database, and prints a report.
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m app.eval --provider mock                         # dry run, no network
+.\.venv\Scripts\python.exe -m app.eval --env-file .env --yes                   # real Gemini, current prompt
+.\.venv\Scripts\python.exe -m app.eval --env-file .env --compare v1 v2 --yes   # two prompt folders side by side
+.\.venv\Scripts\python.exe -m app.eval --env-file .env --yes --repeats 2 --out eval-results.json
+.\.venv\Scripts\python.exe -m app.eval --list-samples
+```
+
+Inside Docker, where `backend/.env` is already loaded: `docker compose run --rm --no-deps api python -m app.eval --yes`.
+
+| Metric | Meaning |
+| --- | --- |
+| Answered | Calls that got any reply (not an outage, timeout or rate limit). |
+| Schema-valid rate | Replies with the right JSON shape. |
+| Validator pass rate | Share of returned ideas that passed the music checks (in key, in range, word limits and so on). |
+| Fallback rate | Calls that gave nothing usable, so the app would use the rule-based helper. |
+| Latency | Mean, median and max time per call, for calls that got a reply. |
+| Ideas per answer, answers with 3 ideas | How many ideas a reply holds after validation. |
+| Feature difference | Share of density, span, register and rhythm that differ between two ideas in one reply. Higher means more varied. |
+| Pattern overlap | Shared notes or drum hits between two ideas. Lower means more varied. |
+
+The report also lists the most common validator rejection reasons, which tell you what to fix in the prompt, and one row per song.
+
+**Cost.** A real run makes one Gemini request per song, per repeat and per prompt version, so it uses your free-tier quota. It asks before starting unless you pass `--yes`, waits 6 seconds between calls, and stops early (marking the numbers as incomplete) after two rate-limited calls in a row. Gemini answers vary from call to call (temperature 0.9), so `--repeats 2` or `3` gives steadier numbers. The app retries once in some cases, so its real fallback rate can be a little lower than the measured one.
+
+**Latest results.** No complete Gemini run yet: the first attempt (prompt `v1`, `gemini-3.5-flash`, 10 December 2026) ran into the free-tier quota after 4 answers, so its numbers are not representative. Add a table here, with the date, model and prompt version, after a full run.
 ## Deploying
 
 The backend image installs exact dependency versions: `backend/requirements.txt` pins the direct packages with `==`, and `backend/constraints.txt` pins every transitive package. The Dockerfile runs `pip install -r requirements.txt -c constraints.txt`, so a rebuild on Render gets the same versions you tested. (Unpinned ranges once pulled a newer OpenTelemetry that broke FastAPI's built-in telemetry and made every request return 500.)

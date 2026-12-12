@@ -545,7 +545,7 @@ Out of scope for every priority level of the MVP: professional mixing (EQ, compr
 21. WHEN a documented cleanup command is run (manually or on a schedule), THE Backend_API SHALL delete the Projects, Decision_Records and AI_Request_Log entries of every Anonymous_User whose last activity is older than the configured age (default 30 days), and SHALL report the number of users and rows removed. (P1)
 22. THE Backend_API SHALL read all secrets (Supabase JWT secret, database password, Gemini API key and the optional Supabase service-role key) from environment variables only.
 23. THE Studio SHALL use only the public Supabase anon (publishable) key, and the Supabase service-role key SHALL NOT appear in the browser bundle, in logs or in API responses.
-24. WHERE anonymous sign-in is enabled in the Supabase_Project, THE README SHALL state that anonymous sign-ins must be enabled in the Supabase_Project settings, and SHALL note that CAPTCHA or other abuse protection for anonymous sign-ins is P1 and that the AI daily cap in Requirement 22 protects the Gemini quota in the meantime.
+24. WHERE anonymous sign-in is enabled in the Supabase_Project, THE README SHALL state that anonymous sign-ins must be enabled in the Supabase_Project settings, and SHALL note that CAPTCHA or other abuse protection for anonymous sign-ins is P1 and that the AI daily cap in Requirement 22 protects the Gemini quota in the meantime. (Update: the README also states that Supabase's CAPTCHA option needs a client-side widget, which is not built, so it must stay off until then.)
 
 ### Requirement 22: AI Orchestration, Observability and Cost Control (P0)
 
@@ -554,7 +554,7 @@ Out of scope for every priority level of the MVP: professional mixing (EQ, compr
 #### Acceptance Criteria
 
 1. THE AI_Orchestrator SHALL limit each verified user id to a configured number of AI requests per minute (default 10) and a configured number per day, to protect the free-tier quota.
-2. WHERE the Access_Token has `is_anonymous` set to true, THE AI_Orchestrator SHALL apply separate configurable per-minute and per-day limits for Anonymous_Users, with defaults lower than the limits for registered users (default 3 per minute and 20 per day).
+2. WHERE the Access_Token has `is_anonymous` set to true, THE AI_Orchestrator SHALL apply separate configurable per-minute and per-day limits for Anonymous_Users, with defaults lower than the limits for registered users (default 2 per minute and 5 per day; lowered from 3 and 20 so that scripted guests cannot use up the Gemini quota).
 3. WHILE an AI request is in flight for a Project, THE AI_Orchestrator SHALL reject any additional AI request for that Project.
 4. THE AI_Orchestrator SHALL cache responses in the Response_Cache keyed by a hash of the Composition_Snapshot, the Decision_Memory summary, the refinement text and the prompt version, with a configurable time-to-live, and SHALL return a cached response without calling the AI_Provider on a key match.
 5. WHEN the AI_Orchestrator completes an AI request, THE AI_Orchestrator SHALL persist one AI_Request_Log entry with the verified user id, prompt version, provider, model, latency, token counts where the provider reports them, outcome, fallback cause and validation rejection reasons.

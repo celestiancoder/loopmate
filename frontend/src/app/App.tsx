@@ -28,7 +28,15 @@ function GatedApp() {
     return <SignIn unavailableNotice={status === 'unavailable' ? UNAVAILABLE_MESSAGE : undefined} />;
   }
   // After sign-in the user lands on the home page. A #/studio address goes straight to the studio.
-  return <AppShell userId={session.user.id} email={session.user.email ?? null} isAnonymous={isAnonymous} />;
+  const user = session.user;
+  const account = {
+    id: user.id,
+    isAnonymous,
+    email: user.email || null,
+    newEmail: user.new_email || null,
+    emailConfirmed: Boolean(user.email_confirmed_at),
+  };
+  return <AppShell userId={user.id} email={user.email ?? null} isAnonymous={isAnonymous} account={account} />;
 }
 
 export function App() {

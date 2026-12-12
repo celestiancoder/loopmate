@@ -108,13 +108,12 @@ The spec ranks every feature. The rule was: build all P0 first, build P1 only if
 - Suggestion cards and pattern thumbnails written for beginners.
 - Extra, requested by the product owner: the branded home page and app shell (task 39.7).
 
-**P1, built so far (tasks 41 to 46).** Undo and redo (one step per edit, generation or accepted suggestion), multi-select in the piano roll, the ghost preview of a selected suggestion, the "What is this?" glossary help on suggestion cards, melody generation with an adjustable pitch range, MIDI export (a download button that saves the song as a standard MIDI file), autosave 30 seconds after the last change for projects already saved on the server, project files (save a copy as JSON and open one again, with no connection needed), "modified" decisions when you edit an accepted idea, and an optional cross-project taste profile.
+**P1, built so far (tasks 41 to 47, 49.2 and 49.3).** Undo and redo (one step per edit, generation or accepted suggestion), multi-select in the piano roll, the ghost preview of a selected suggestion, the "What is this?" glossary help on suggestion cards, melody generation with an adjustable pitch range, MIDI export (a download button that saves the song as a standard MIDI file), autosave 30 seconds after the last change for projects already saved on the server, project files (save a copy as JSON and open one again, with no connection needed), "modified" decisions when you edit an accepted idea, an optional cross-project taste profile, and an evaluation harness (`python -m app.eval`) that measures prompt versions on 12 fixed sample songs. Guests can turn their guest account into a real one (`Keep my work`) without losing projects, and a cleanup command removes old guest data.
 
 **P1, not built yet.** In the task list these are unchecked and optional.
 
-- Offline evaluation harness for prompts.
 - 32-step drum patterns and per-track sound presets.
-- Google or GitHub sign-in, guest-to-account linking, automatic cleanup of old guest data.
+- Google or GitHub sign-in, and CAPTCHA for guest sign-in.
 - Playwright smoke test, GitHub Actions CI, deployment configuration.
 
 **P2, documented only.** Using a user's public ListenBrainz listening history as an opt-in style hint for the co-producer (Requirement 25 in the spec). It is off by default and sends only a few genre and artist names, never a username.
@@ -156,7 +155,7 @@ The final polish items (task 39.3 layout fit and error messaging, task 39.5 READ
 - **Decision memory is mostly per project.** The cross-project taste profile is off by default and only helps a project with fewer than 5 decisions. "Modified" is detected only for note layers, not drum steps, and only while the project stays open in that browser tab.
 - **Fallback suggestions are plain.** Without Gemini the ideas come from fixed rules and are less varied.
 - **AI limits.** Gemini free-tier limits apply, and the free tier may allow Google to use submitted data, which the app tells the user before the first request. The server also limits requests per user. Guests have a tighter limit than signed-in users.
-- **Guest data can be lost.** Guest projects are tied to the browser, and linking a guest to a full account is P1.
+- **Guest data can be lost.** Guest projects are tied to the browser until the guest uses **Keep my work**. Guests who never do are cleaned up after 30 days of inactivity when the cleanup command runs.
 - **Browser support.** The app states that it works best in the latest desktop Chrome, Edge or Firefox on a screen of at least 1280 by 720. Safari and mobile are not supported targets.
 - **Hosting.** The app runs locally with Docker Compose. A hosted deployment, CI pipeline and end-to-end browser test are P1 and not built. On free hosting the API can take 30 to 60 seconds to wake on the first request, and a free Supabase project needs restoring after it pauses.
 - **Not yet measured by hand.** Frame rate with a 500-note project and a listening check of drum and bass sync are manual rehearsal steps (task 39.6) that the user performs.

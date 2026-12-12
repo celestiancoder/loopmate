@@ -511,7 +511,7 @@ Values below are the defaults in `backend/app/config.py` at the time of writing.
 | `GEMINI_THINKING` | `low` | Thinking effort. |
 | `AI_CACHE_TTL_SECONDS` | 3600 | Response cache lifetime. |
 | `AI_QUOTA_PER_MINUTE` / `PER_DAY` | 10 / 100 | Per verified user. |
-| `AI_ANON_QUOTA_PER_MINUTE` / `PER_DAY` | 3 / 20 | Guests. |
+| `AI_ANON_QUOTA_PER_MINUTE` / `PER_DAY` | 2 / 5 | Guests. |
 
 The chain is: Gemini, one retry of Gemini if useful, then the offline `RuleBasedProvider`, which uses the same theory code and the decision memory and makes no network request. If the configured provider is already `rule_based`, or Gemini is selected but its key or model is missing, the app uses the rule-based provider directly and logs a warning at startup. If the rule-based provider also yields nothing, the API returns 502 `ai_unavailable`. If the user's past rejections rule out every option, it returns 409 `memory_exhausted` with a plain message.
 
