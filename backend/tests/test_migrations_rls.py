@@ -17,12 +17,14 @@ from sqlalchemy.engine.url import make_url
 
 from tests.conftest import BACKEND_DIR, LOCAL_HOSTS, test_database_url
 
-APP_TABLES = {"projects", "decision_records", "ai_request_logs", "ai_response_cache"}
+APP_TABLES = {"projects", "decision_records", "ai_request_logs", "ai_response_cache","published_songs", "song_likes", "song_bookmarks",}
 EXPECTED_INDEXES = {
     "projects": {"projects_owner_name_uq", "projects_owner_updated_idx"},
     "decision_records": {"decisions_project_idx"},
     "ai_request_logs": {"ai_logs_owner_time_idx"},
     "ai_response_cache": {"ai_cache_expiry_idx"},
+    "published_songs": {"published_songs_owner_idx", "published_songs_feed_idx"},
+    "song_bookmarks": {"song_bookmarks_user_idx"},
 }
 # Without a timeout, "localhost" can hang on the IPv6 address before falling back to IPv4.
 CONNECT_ARGS = {"connect_timeout": 3}

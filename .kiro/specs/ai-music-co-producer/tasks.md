@@ -744,6 +744,56 @@ Do not start these until the user says so. The feature is described in Requireme
     - Describe what is sent, how to turn it off, and how to disconnect
     - _Requirements: 25.7, 25.14_
 
+### Phase 19 (P1, added after the MVP): Publishing, discovery, likes and bookmarks
+
+Built BEFORE Phase 18 (ListenBrainz). The user builds these tasks; the agent points to the files to copy and change, explains errors, and reviews each step. If the user runs out of time, the agent builds the remaining tasks. Each task ends with its tests passing. Suggested plan for 5 days: day 1 tasks 56.1 and 56.2, day 2 tasks 56.3 and 56.4, day 3 tasks 56.5 and 56.6, day 4 tasks 56.7 and 56.8, day 5 task 56.10 plus fixes. Task 56.9 is optional.
+
+- [ ] 56. (P1) Publishing, discovery, likes and bookmarks
+  - [ ] 56.1 (P1) Migration 0002 and models
+    - `backend/alembic/versions/0002_publishing.py` (copy the style of 0001): `published_songs`, `song_likes`, `song_bookmarks` with the columns, checks, keys, indexes and cascades in the design, RLS enabled with no policies, the guarded `REVOKE`, and a `downgrade()`
+    - Matching SQLAlchemy models in `backend/app/db/models.py`
+    - Extend `backend/tests/test_migrations_rls.py` so the new tables are covered
+    - _Requirements: 26.1, 26.5, 26.6, 26.12, 26.14_
+  - [ ] 56.2 (P1) Publish, republish, unpublish and status
+    - Schemas in `backend/app/schemas/song.py` (copy the `Model` base from `schemas/project.py`): `PublishRequest`, `PublishedStatus`, `SongSummary`, `SongDetail`
+    - Repo `backend/app/db/repos/songs.py`: `publish(session, owner_id, project_id, ...)` reads the stored project through the owner filter (404 otherwise), copies its document and settings, inserts or updates the row; `unpublish`; `get_status`; the 50-song limit (409 `publish_limit`)
+    - Routes in `backend/app/api/v1/songs.py`, registered next to the others in `backend/app/main.py` (`app.include_router(...)`): `GET`, `PUT`, `DELETE /projects/{id}/published`; 403 `account_required` for guests (`user.is_anonymous`)
+    - Add the new paths to the allow-list test in `tests/test_me_and_deps.py`
+    - _Requirements: 26.1, 26.2, 26.3, 26.4, 26.5, 26.6, 26.7, 26.9, 26.18_
+  - [ ] 56.3 (P1) Feed and song detail
+    - `GET /songs` (newest and popular, paginated, stable order) and `GET /songs/{id}`, with `likedByMe`, `bookmarkedByMe` and `isMine` computed for the caller; never the owner id, project id or project name
+    - _Requirements: 26.8, 26.9, 26.10, 26.11_
+  - [ ] 56.4 (P1) Likes, bookmarks and copy
+    - Idempotent `PUT` and `DELETE` for `/songs/{id}/like` and `/songs/{id}/bookmark` using the primary keys (`INSERT ... ON CONFLICT DO NOTHING`), guests may not like, `GET /me/bookmarks`, `POST /songs/{id}/copy` reusing `projects_repo.create_project` and `copy_name`
+    - Add `song_likes` and `song_bookmarks` to the guest cleanup command (`app/cleanup_guests.py`) and its tests
+    - _Requirements: 26.7, 26.12, 26.13, 26.14, 26.15_
+  - [ ] 56.5 (P1) Backend property and isolation tests
+    - **Property 38: Publishing never exposes private data**
+    - **Property 39: Like and bookmark counts are exact**
+    - **Property 40: Ownership isolation for publishing** (extends Property 23)
+    - API tests per endpoint: 401, 403 for guests, 404 foreign or missing, 409 limit, 422 bad bodies, cascade on unpublish and on project delete
+    - **Validates: Requirements 26.1 to 26.14, 26.20**
+  - [ ] 56.6 (P1) Frontend client and routes
+    - Regenerate `frontend/src/api/generated/schema.d.ts` (`npm run gen:api`, see README) and check `npm run test:contract`
+    - `frontend/src/api/songsClient.ts` (copy the shape of `decisionsClient.ts`) with tests using a mocked client
+    - `useHashRoute`: `#/discover`, `#/song/{id}`, `#/bookmarks`, with tests for `parseView`; a "Discover" link in `app/Sidebar.tsx`
+    - _Requirements: 26.8, 26.10, 26.14_
+  - [ ] 56.7 (P1) Discover feed and song page
+    - `frontend/src/features/discover/`: feed with newest and popular, "Load more", song cards (title, credit, BPM, key, layer chips, like count), song page with description, "Listen" (opens through `importProject` with the discard question), "Copy to my projects", bookmarks page
+    - Like and bookmark buttons with an optimistic update and rollback on failure; guest message for like
+    - All text rendered as plain text
+    - _Requirements: 26.11, 26.12, 26.14, 26.15, 26.16, 26.17_
+  - [ ] 56.8 (P1) Publish panel in the studio
+    - Status, title, description and credit form, "Publish" or "Update public version", "Unpublish" with confirmation; disabled with an explanation for guests and while the project has no id or has unsaved changes
+    - Component tests
+    - _Requirements: 26.1, 26.3, 26.5, 26.7, 26.18_
+  - [ ]* 56.9 (P1) Rate limits for publishing and likes
+    - `social_actions` table (in migration 0003), counts per user per day and minute, HTTP 429 with `Retry-After`
+    - _Requirements: 26.19_
+  - [ ] 56.10 (P1) Docs
+    - README feature list and API section, PROJECT_OVERVIEW and ARCHITECTURE_OVERVIEW (the new public-read rule), privacy notice text (what becomes public when you publish)
+    - _Requirements: 26.9, 26.17_
+
 ## Notes
 
 - Tasks marked with `*` are optional. All P1 sub-tasks are optional. Optional tests cover properties that are not in the core correctness list.

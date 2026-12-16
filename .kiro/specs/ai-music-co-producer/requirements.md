@@ -109,6 +109,10 @@ Out of scope for every priority level of the MVP: professional mixing (EQ, compr
 - **Decision_Record**: A stored entry describing one user response to a Suggestion: accepted, rejected, refined or modified, with the layer, pattern features and optional edit summary.
 - **Decision_Memory**: The persisted collection of Decision_Records for a Project, plus derived preference summaries.
 - **Taste_Profile**: A derived user-level preference summary across all of a user's Projects (P1).
+- **Published_Song**: A read-only copy of a saved Project that its owner made public, with a title, an optional description and an optional credit name (P1, Requirement 26).
+- **Song_Feed**: The list of all Published_Songs, ordered by newest or by most likes (P1, Requirement 26).
+- **Like**: A public mark by one signed-in user on one Published_Song. At most one per user and song.
+- **Bookmark**: A private mark by one user on one Published_Song, so that the user can find it again. Only that user sees it.
 - **Listening_Profile**: A short summary (up to 5 genres and 5 artist names) built from a user's public ListenBrainz statistics, used as an opt-in style hint (P2, Requirement 25).
 - **Storage_Adapter**: A frontend interface for saving and loading Projects. The MVP implementation is ApiStorageAdapter, a REST API client for the Backend_API.
 - **Schema_Version**: An integer stored in each saved Project so older documents can be migrated.
@@ -613,6 +617,35 @@ Out of scope for every priority level of the MVP: professional mixing (EQ, compr
 14. THE Studio SHALL show the stored Listening_Profile values (genres and artists) in the settings screen so that the user can see exactly what may be sent.
 15. THE tests for this feature SHALL use a fake HTTP transport and SHALL fail if a test sends a real request to ListenBrainz.
 
+### Requirement 26: Publishing, Discovery, Likes and Bookmarks (P1, Added After the MVP)
+
+**User Story:** As a creator, I want to publish a loop I made so that other people can find it, listen to it, like it and remix it, and I want to bookmark other people's loops so that I can come back to them.
+
+**Scope notes.** This is sharing, not collaboration: nobody edits another person's Project, and the out-of-scope rule for collaboration still holds. Comments, following, communities and messaging are not part of this requirement. It is built before Requirement 25.
+
+#### Acceptance Criteria
+
+1. WHEN the owner publishes a saved Project with a title of 1 to 100 characters, an optional description of 0 to 280 characters and an optional credit name of 1 to 40 characters, THE Backend_API SHALL store a Published_Song that holds a copy of the Project document as it is stored on the server at that moment, and SHALL return it with HTTP 201.
+2. THE Backend_API SHALL take the published document from the stored Project, not from the request body, so that only a saved and validated document can be published.
+3. WHERE a Project is already published, WHEN the owner publishes it again, THE Backend_API SHALL replace the stored copy, title, description and credit name, SHALL keep the Published_Song id, Likes and Bookmarks, and SHALL return HTTP 200.
+4. WHILE the owner keeps editing a published Project, THE Published_Song SHALL keep the copy from the last publish, so that unsaved and unpublished edits are never public.
+5. WHEN the owner unpublishes a Project, or deletes it, THE Backend_API SHALL delete its Published_Song together with its Likes and Bookmarks, and any later request for that song SHALL return HTTP 404.
+6. THE Backend_API SHALL allow at most one Published_Song per Project and at most 50 Published_Songs per user, and SHALL reject more with HTTP 409 `publish_limit`.
+7. WHERE the signed-in user is an Anonymous_User, THE Backend_API SHALL reject publishing and Liking with HTTP 403 `account_required`, and THE Studio SHALL show a message that a real account is needed (Keep my work). Guests MAY browse, listen and Bookmark.
+8. THE Backend_API SHALL show every signed-in user, including Anonymous_Users, the Song_Feed and each Published_Song, and SHALL NOT expose a Published_Song or its Project to anyone without a verified Access_Token.
+9. THE Backend_API SHALL NOT include the owner's user id, email, Project id, Project name, revision, Decision_Records or AI_Request_Logs in any response about a Published_Song, and SHALL show the credit name, or "A Loopmate creator" when none was given.
+10. THE Song_Feed SHALL be paginated (default 20, maximum 100 per page), SHALL support the orders `newest` (by publish time, newest first) and `popular` (by Like count, then publish time), and SHALL use a stable order so that no song appears twice or is skipped when moving between pages that did not change.
+11. EACH Song_Feed item SHALL contain the song id, title, credit name, BPM, Key, Scale, loop length in Bars, the layers present, the Like count, whether the current user liked it, whether the current user bookmarked it, whether the current user owns it, and the publish time.
+12. WHEN a signed-in registered user Likes a Published_Song, THE Backend_API SHALL record at most one Like for that user and song, so that repeating the request leaves the count unchanged and returns success; WHEN the user removes the Like, the count SHALL go down by one, and removing a Like that does not exist SHALL also return success.
+13. THE Like count of a Published_Song SHALL always equal the number of stored Likes for it, also when Like and unlike requests arrive at the same time.
+14. WHEN a signed-in user Bookmarks or removes a Bookmark from a Published_Song, THE Backend_API SHALL behave as in criterion 12 for that user's Bookmark, and SHALL list the user's Bookmarked songs, newest Bookmark first and paginated, only to that user.
+15. WHEN a signed-in user chooses "Copy to my projects" on a Published_Song, THE Backend_API SHALL create a new Project owned by that user with the published document and a unique name based on the title, and THE Studio SHALL open it.
+16. WHEN a user chooses "Listen" on a Published_Song, THE Studio SHALL open the published document in the Studio as a new unsaved Project (the same way as opening a project file, Requirement 12.15), SHALL ask first if the current Project has unsaved changes, and SHALL NOT change any stored Project until the user saves.
+17. THE Studio SHALL render every title, description, credit name and track name of a Published_Song as plain text, never as HTML.
+18. THE Studio SHALL show the owner, in the Studio, whether the current Project is published, when it was last published, and actions to publish again (update) and to unpublish.
+19. THE Backend_API SHALL limit publish and republish requests to 20 per user per day and Like, unlike, Bookmark and remove-Bookmark requests to 120 per user per minute, and SHALL answer more with HTTP 429 and `Retry-After`.
+20. FOR ALL users A and B, user B SHALL NOT be able to publish, update or unpublish user A's Projects or Published_Songs, SHALL NOT see user A's Bookmarks, and SHALL NOT see which songs user A liked; each such attempt SHALL return HTTP 404 and change nothing.
+
 ## Priority Summary
 
 | Requirement | Topic | Priority |
@@ -642,6 +675,7 @@ Out of scope for every priority level of the MVP: professional mixing (EQ, compr
 | 23 | Demo deployment (static host, container host, Supabase) | P1 |
 | 24 | README and setup documentation (Supabase setup, .env.example) | P0 |
 | 25 | Listening history taste hints (ListenBrainz, opt-in per Project) | P2 (documented, not built yet) |
+| 26 | Publishing, discovery, likes and bookmarks | P1 (added after the MVP at the user's request; built before Requirement 25) |
 
 ## Open Decisions for the User
 

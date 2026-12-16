@@ -1765,6 +1765,104 @@ A "Listening history" section in settings (connect, refresh, disconnect, view st
 
 Fake HTTP transport for ListenBrainz (`httpx.MockTransport`), property test for Property 37 with Hypothesis (long strings, control characters, extra fields), cache-key test (profile change gives a new key, setting off gives the old key), ownership isolation test (user B cannot read or delete A's profile), a 429 and timeout test that checks recommend still works with a `taste_unavailable` notice.
 
+## Publishing, discovery, likes and bookmarks (P1, Requirement 26)
+
+Status: designed, to be built by the user with agent help (see tasks.md, Phase 19). Built before Requirement 25.
+
+### The one new rule
+
+Until now every query is filtered by `owner_id`: a user can only ever reach their own rows. Publishing adds the first rows that other users may **read**. The design keeps that new rule as narrow as possible:
+
+- Public reads go only through a new `published_songs` table, never through `projects`. The `projects` queries and their owner filter do not change at all.
+- A published song is a **copy** of the document, taken from the stored project at publish time. Later edits, decision memory and AI logs never become visible.
+- Every write (publish, republish, unpublish) is still owner filtered. Likes and bookmarks are rows keyed by the caller's verified `sub`, so nobody can like or bookmark as someone else.
+- Row Level Security stays on with no policies for the new tables, like the others. The backend is the only reader.
+
+### Decisions
+
+| Decision | Why | Cost |
+|---|---|---|
+| Copy of the document, not a live link to the project | Unsaved or half-finished edits are never public; unpublish is a single delete; no join into `projects` on public reads. | Republish is needed to update the public version. |
+| Publish takes the document from the database, not the request | Only a saved, server-validated document can become public. The client cannot publish something different from what is stored. | The user must save before publishing (the button says so). |
+| One published song per project, republish replaces it | Simple mental model; likes stay with the song. | No version history. |
+| Signed-in users only, guests can browse but not publish or like | All routes already require a token, so no unauthenticated surface is added. Requiring a real account for publish and like makes scripted guest accounts useless for spam or fake likes. | A shared link needs the viewer to sign in or press "Try as guest" first. |
+| Like count with `COUNT(*)`, no counter column | Always correct by construction (Req 26.13), nothing to keep in sync. Indexed, fast enough at this scale. | Slower than a stored counter with very many likes. A counter column updated in the same transaction is the documented upgrade. |
+| Idempotent PUT and DELETE for like and bookmark | Double clicks and retries are harmless. The primary key `(song_id, user_id)` makes a duplicate impossible, even under concurrent requests. | None. |
+| "Listen" opens the song in the studio as an unsaved project | The audio engine reads only the Project_Store and Tone's Transport is a single global, so a second player would be a large change. Reusing `importProject` (task 45.2) costs almost nothing. | Listening replaces the open project (after asking if it has unsaved changes). |
+
+### Data model (Alembic revision 0002)
+
+```
+published_songs
+  id            uuid primary key default gen_random_uuid()
+  project_id    uuid not null unique references projects(id) on delete cascade
+  owner_id      uuid not null
+  title         text not null check (char_length(title) between 1 and 100)
+  description   text not null default '' check (char_length(description) <= 280)
+  credit_name   text null check (credit_name is null or char_length(credit_name) between 1 and 40)
+  document      jsonb not null            -- validated ProjectDocument, copied at publish time
+  bpm int, key int, scale text, loop_bars int, layers text[]   -- copied for the feed, so the feed never parses documents
+  published_at  timestamptz not null default now()   -- first publish
+  updated_at    timestamptz not null default now()   -- last republish
+  index (owner_id), index (published_at desc, id)
+
+song_likes
+  song_id    uuid references published_songs(id) on delete cascade
+  user_id    uuid not null
+  created_at timestamptz not null default now()
+  primary key (song_id, user_id), index (song_id)
+
+song_bookmarks
+  song_id    uuid references published_songs(id) on delete cascade
+  user_id    uuid not null
+  created_at timestamptz not null default now()
+  primary key (song_id, user_id), index (user_id, created_at desc)
+```
+
+`ENABLE ROW LEVEL SECURITY` on all three and the same guarded `REVOKE` as revision 0001. Deleting a project deletes its song, and deleting a song deletes its likes and bookmarks (Req 26.5), all through `ON DELETE CASCADE`. The guest cleanup command (task 49.3) needs `song_likes` and `song_bookmarks` added to its delete list.
+
+### API (all require a verified token; JSON camelCase; the usual error envelope)
+
+| Method and path | Who | Result |
+|---|---|---|
+| `GET /projects/{id}/published` | owner | 200 `PublishedStatus` or 404 when not published |
+| `PUT /projects/{id}/published` body `{title, description?, creditName?}` | owner, not a guest | 201 first time, 200 republish. 403 `account_required`, 404 foreign project, 409 `publish_limit` |
+| `DELETE /projects/{id}/published` | owner | 204, also when it was not published |
+| `GET /songs?sort=newest\|popular&page&pageSize` | anyone signed in | 200 `Page[SongSummary]` |
+| `GET /songs/{songId}` | anyone signed in | 200 `SongDetail` (summary plus `description` and `document`) or 404 |
+| `PUT` / `DELETE /songs/{songId}/like` | registered users (PUT), anyone (DELETE) | 204. 403 `account_required` for a guest PUT, 404 unknown song |
+| `PUT` / `DELETE /songs/{songId}/bookmark` | anyone signed in | 204 or 404 |
+| `GET /me/bookmarks?page&pageSize` | the caller | 200 `Page[SongSummary]`, newest bookmark first |
+| `POST /songs/{songId}/copy` | anyone signed in | 201 `StoredProject` owned by the caller, name from `copy_name()` |
+
+`SongSummary` = id, title, creditName (or "A Loopmate creator"), bpm, key, scale, loopBars, layers, likeCount, likedByMe, bookmarkedByMe, isMine, publishedAt, updatedAt. No owner id, project id, project name or revision (Req 26.9). `isMine` is computed on the server from `owner_id = caller`, so the id itself is never sent.
+
+**Feed query (popular).** One query with a `LEFT JOIN` of a grouped count of `song_likes` and two `EXISTS` checks for the caller's like and bookmark. Order `like_count DESC, published_at DESC, id DESC` so ties have a fixed order (Req 26.10). Offset pagination with a total, like the project list. Keyset pagination is the documented upgrade.
+
+**Rate limits (Req 26.19).** Counted per user in the database, like the AI quota, so they hold with more than one API worker. A small `social_actions` table (user_id, kind, created_at, index on user and time) records each publish and like request, and the route counts the rows of the last day or minute before acting. This is the one optional part (task 56.9): the unique keys already stop duplicate likes, so the limit only guards against volume.
+
+### Frontend
+
+- **Routes.** `useHashRoute` gains `#/discover` (feed), `#/song/{id}` (detail) and `#/bookmarks`. `parseView` returns `{ view, songId? }`. A sidebar link "Discover".
+- **API client.** `api/songsClient.ts`, the same shape as `decisionsClient.ts`, using the regenerated `schema.d.ts`.
+- **Feed screen** (`features/discover/`): cards with title, credit, BPM, key, the layers as coloured chips (reusing the track colours), like count and heart button, bookmark button, newest or popular toggle, "Load more".
+- **Song page:** the same facts plus the description, "Listen" (opens it via `importProject` after the discard question), "Copy to my projects", like and bookmark.
+- **Publish panel in the studio:** shows status ("Not published" or "Published, last updated ..."), a form for title, description and credit, "Publish" or "Update public version", "Unpublish" with a confirmation. Disabled with an explanation for guests and for unsaved projects.
+- **Optimistic like button:** flip the heart and count at once, call the API, and roll back with a message if it fails.
+- All text is rendered as React text nodes (Req 26.17).
+
+### Correctness properties for this feature
+
+**Property 38: Publishing never exposes private data.** For any project and any publish, every song response contains none of: owner id, project id, project name, revision, decision records, AI logs. The published document equals the stored document at publish time, and stays equal after the owner edits and saves the project again without republishing. Validates Req 26.1 to 26.4 and 26.9.
+
+**Property 39: Like and bookmark counts are exact.** For any sequence of like, unlike, bookmark and remove-bookmark requests by any users (including repeats), the like count equals the number of distinct users whose last action was like, and each user's bookmark list equals the songs whose last action was bookmark. Validates Req 26.12 to 26.14.
+
+**Property 40: Ownership isolation for publishing.** Extends Property 23: user B can read A's published songs but every publish, republish or unpublish of A's projects returns 404 and changes nothing; B never sees A's bookmarks or A's likes. Validates Req 26.20.
+
+### Testing
+
+Backend: API tests per endpoint (happy path, 401, 403 for guests, 404 for foreign or missing, 409 limit, 422 bad bodies), Hypothesis tests for Properties 38 to 40 on the Compose Postgres, the feed order and pagination, and the cascade on unpublish and project delete. Frontend: client tests with mocked fetch, component tests for the feed, song page, like button (optimistic update and rollback) and publish panel, and the route parsing.
+
 ## Technology choices and trade-offs
 
 | Area | Choice | Alternatives | Why this one | Cost or risk |
