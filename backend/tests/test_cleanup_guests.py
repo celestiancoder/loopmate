@@ -170,3 +170,81 @@ def test_command_line_without_auth_schema_exits_2(clean_db):
     err = io.StringIO()
     assert main([], engine=clean_db, out=io.StringIO(), err=err) == 2
     assert "auth.users was not found" in err.getvalue()
+
+
+# ---- [56.4] likes and bookmarks (Requirement 26) ----
+
+def add_song(engine, owner: uuid.UUID) -> uuid.UUID:
+    """A published song owned by a real user, so guests have something to like and bookmark."""
+    pid, sid = uuid.uuid4(), uuid.uuid4()
+    with engine.begin() as conn:
+        conn.execute(
+            text("INSERT INTO projects (id, owner_id, name, document, schema_version) VALUES (:p, :o, :n, '{}'::jsonb, 1)"),
+            {"p": pid, "o": owner, "n": f"song {pid}"},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO published_songs (id, project_id, owner_id, title, document, bpm, key, scale, loop_bars) "
+                "VALUES (:s, :p, :o, 't', '{}'::jsonb, 120, 0, 'major', 4)"
+            ),
+            {"s": sid, "p": pid, "o": owner},
+        )
+    return sid
+
+
+def add_marks(engine, user: uuid.UUID, song: uuid.UUID, at: dt.datetime, *, like: bool = True) -> None:
+    with engine.begin() as conn:
+        if like:
+            conn.execute(
+                text("INSERT INTO song_likes (song_id, user_id, created_at) VALUES (:s, :u, :t)"),
+                {"s": song, "u": user, "t": at},
+            )
+        conn.execute(
+            text("INSERT INTO song_bookmarks (song_id, user_id, created_at) VALUES (:s, :u, :t)"),
+            {"s": song, "u": user, "t": at},
+        )
+
+
+def marks(engine, user: uuid.UUID) -> tuple[int, int]:
+    with engine.connect() as conn:
+        return tuple(
+            conn.execute(text(f"SELECT count(*) FROM {t} WHERE user_id = :u"), {"u": user}).scalar_one()
+            for t in ("song_likes", "song_bookmarks")
+        )
+
+
+def test_stale_guest_likes_and_bookmarks_are_deleted_but_the_song_stays(auth_users):
+    e = auth_users
+    creator = add_user(e, anonymous=False)
+    song = add_song(e, creator)
+    stale = add_user(e, anonymous=True)
+    add_activity(e, stale, OLD)
+    add_marks(e, stale, song, OLD)
+    real = add_user(e, anonymous=False)
+    add_marks(e, real, song, OLD)
+
+    dry = run(e, dry_run=True)
+    assert (dry.likes, dry.bookmarks) == (1, 1) and marks(e, stale) == (1, 1)
+    assert "1 like(s), 1 bookmark(s)" in " ".join(dry.lines())
+
+    report = run(e, dry_run=False)
+    assert (report.guests, report.likes, report.bookmarks) == (1, 1, 1)
+    assert marks(e, stale) == (0, 0)
+    assert marks(e, real) == (1, 1)  # a real user's marks are never touched
+    with e.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM published_songs WHERE id = :s"), {"s": song}).scalar_one() == 1
+
+
+def test_a_guest_who_only_bookmarks_is_cleaned_up_when_stale_and_kept_when_recent(auth_users):
+    """Bookmarks are activity: a guest with no projects at all still gets their old bookmarks removed."""
+    e = auth_users
+    song = add_song(e, add_user(e, anonymous=False))
+    stale = add_user(e, anonymous=True)
+    add_marks(e, stale, song, OLD, like=False)
+    recent = add_user(e, anonymous=True)
+    add_marks(e, recent, song, RECENT, like=False)
+
+    report = run(e, dry_run=False)
+    assert (report.guests, report.bookmarks) == (1, 1)
+    assert marks(e, stale) == (0, 0)
+    assert marks(e, recent) == (0, 1)

@@ -6,13 +6,15 @@
 
 Deletes the Projects, Decision_Records and AI_Request_Log rows of every guest (anonymous Supabase user) whose
 last activity is older than `ANON_CLEANUP_AGE_DAYS` (default 30). Run it by hand or on a schedule.
+Since task 56.4 it also deletes the guest's song likes and bookmarks (Requirement 26). Guests cannot publish,
+so they have no published songs of their own.
 
 Who is a guest comes from Supabase's own `auth.users` table (`is_anonymous`), never from our tables. That
 matters: a guest who linked an email (task 49.2) keeps the same user id but is no longer anonymous, so their
 projects are kept. Our own tables have no "anonymous" column that could go stale.
 
-Last activity is the newest of: a project change, a decision, an AI request. A guest with no rows in our tables
-has nothing to delete, so they are not counted.
+Last activity is the newest of: a project change, a decision, an AI request, a like, a bookmark. A guest with no
+rows in our tables has nothing to delete, so they are not counted.
 
 The Supabase auth user rows themselves are NOT deleted. That needs the Supabase admin API and the service-role
 key, which this app deliberately does not use. An empty guest account holds no data.
@@ -43,6 +45,11 @@ WITH activity AS (
     SELECT owner_id, max(created_at) FROM decision_records GROUP BY owner_id
     UNION ALL
     SELECT owner_id, max(created_at) FROM ai_request_logs GROUP BY owner_id
+    UNION ALL
+    -- [56.4] likes and bookmarks are activity too, keyed by user_id instead of owner_id
+    SELECT user_id, max(created_at) FROM song_likes GROUP BY user_id
+    UNION ALL
+    SELECT user_id, max(created_at) FROM song_bookmarks GROUP BY user_id
 ),
 last_seen AS (
     SELECT owner_id, max(at) AS at FROM activity GROUP BY owner_id
@@ -58,6 +65,9 @@ _STILL_GUEST = "SELECT id FROM auth.users WHERE is_anonymous IS TRUE AND id = AN
 _DELETES = (
     ("decisions", f"DELETE FROM decision_records WHERE owner_id = ANY(:ids) AND owner_id IN ({_STILL_GUEST})"),
     ("ai_logs", f"DELETE FROM ai_request_logs WHERE owner_id = ANY(:ids) AND owner_id IN ({_STILL_GUEST})"),
+    # [56.4] the guest's own likes and bookmarks on other people's songs
+    ("likes", f"DELETE FROM song_likes WHERE user_id = ANY(:ids) AND user_id IN ({_STILL_GUEST})"),
+    ("bookmarks", f"DELETE FROM song_bookmarks WHERE user_id = ANY(:ids) AND user_id IN ({_STILL_GUEST})"),
     ("projects", f"DELETE FROM projects WHERE owner_id = ANY(:ids) AND owner_id IN ({_STILL_GUEST})"),
 )
 
@@ -74,12 +84,15 @@ class CleanupReport:
     projects: int
     decisions: int
     ai_logs: int
+    likes: int = 0  # [56.4]
+    bookmarks: int = 0  # [56.4]
 
     def lines(self) -> list[str]:
         verb = "Would delete" if self.dry_run else "Deleted"
         return [
             f"Guests inactive since before {self.cutoff:%Y-%m-%d %H:%M} UTC: {self.guests}",
-            f"{verb}: {self.projects} project(s), {self.decisions} decision(s), {self.ai_logs} AI request log row(s).",
+            f"{verb}: {self.projects} project(s), {self.decisions} decision(s), {self.ai_logs} AI request log row(s), "
+            f"{self.likes} like(s), {self.bookmarks} bookmark(s).",
             *(["Dry run: nothing was deleted. Run again with --yes to delete."] if self.dry_run else []),
         ]
 
@@ -88,8 +101,9 @@ def _has_auth_users(session: Session) -> bool:
     return session.execute(text("SELECT to_regclass('auth.users') IS NOT NULL")).scalar_one()
 
 
-def _count(session: Session, table: str, ids: list) -> int:
-    return session.execute(text(f"SELECT count(*) FROM {table} WHERE owner_id = ANY(:ids)"), {"ids": ids}).scalar_one()
+def _count(session: Session, table: str, ids: list, column: str = "owner_id") -> int:
+    # `table` and `column` are fixed names from this file, never user input.
+    return session.execute(text(f"SELECT count(*) FROM {table} WHERE {column} = ANY(:ids)"), {"ids": ids}).scalar_one()
 
 
 def cleanup_guests(
@@ -119,6 +133,8 @@ def cleanup_guests(
             projects=_count(session, "projects", ids),
             decisions=_count(session, "decision_records", ids),
             ai_logs=_count(session, "ai_request_logs", ids),
+            likes=_count(session, "song_likes", ids, "user_id"),
+            bookmarks=_count(session, "song_bookmarks", ids, "user_id"),
         )
         session.rollback()
         return report
@@ -131,7 +147,10 @@ def cleanup_guests(
     except Exception:
         session.rollback()
         raise
-    return CleanupReport(cutoff, False, len(ids), counts["projects"], counts["decisions"], counts["ai_logs"])
+    return CleanupReport(
+        cutoff, False, len(ids), counts["projects"], counts["decisions"], counts["ai_logs"],
+        likes=counts["likes"], bookmarks=counts["bookmarks"],
+    )
 
 
 def main(argv: list[str] | None = None, *, engine: Engine | None = None, out=sys.stdout, err=sys.stderr) -> int:

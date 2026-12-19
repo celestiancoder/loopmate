@@ -40,6 +40,7 @@ Plain-language meanings of the words used in AI Music Co-Producer. The source of
 - **AI_Request_Log**: The stored record of each AI call (prompt version, provider, model, timing, token counts, outcome, validation rejections). It contains no secrets.
 - **Anonymous_User**: A guest created by Supabase anonymous sign-in. It is a real Supabase_Auth user whose Access_Token has `is_anonymous` set to true.
 - **Backend_API**: The FastAPI service that serves the REST/JSON API under `/api/v1`.
+- **Bookmark**: A private mark on a Published_Song, so you can find it again under My bookmarks. Only you see your bookmarks (P1).
 - **Candidate_Pattern**: The Notes or drum Steps that a Suggestion proposes but that are not yet applied to the Project.
 - **Composition_Snapshot**: A structured JSON summary of the Project (BPM, Key, Scale, per-Track statistics, chord list, density, register range, layers present). It is the only music description sent to the AI.
 - **Co_Producer**: The feature that analyses the Composition_Snapshot and produces Suggestions.
@@ -50,6 +51,7 @@ Plain-language meanings of the words used in AI Music Co-Producer. The source of
 - **Evaluation_Harness**: An offline script (P1) that runs a fixed set of Composition_Snapshots through the AI_Orchestrator and reports how many outputs are valid.
 - **Gemini_Provider**: The first LLM_Provider. It calls Google Gemini from the server.
 - **Ghost_Preview**: A faded display of the selected Suggestion's Candidate_Pattern on its target Track in the Piano_Roll or Drum_Sequencer. It is not stored in the Project_Store.
+- **Like**: A public heart on a Published_Song. One per person per song; everyone sees the count, but not who liked it (P1).
 - **LLM_Provider**: An AI_Provider that calls a hosted language model.
 - **Music_Theory_Library**: Deterministic code for scales, chords, note generation and compatibility checks. One TypeScript version runs in the browser and one Python version runs on the server. Neither calls an LLM.
 - **Optimistic_Concurrency**: A revision number on each stored Project that lets the server notice a save based on an outdated copy.
@@ -58,10 +60,12 @@ Plain-language meanings of the words used in AI Music Co-Producer. The source of
 - **Project**: The saved composition, including settings, Tracks, Notes and decision history.
 - **Project_Store**: The single in-memory source of truth for the current Project. UI, audio and AI code read from it and change it only through named actions.
 - **Prompt_Template**: Versioned prompt text kept in a file separate from code. The user owns and edits it.
+- **Published_Song**: A read-only copy of a saved Project that its owner made public, with a title, an optional description and an optional credit name. Later edits stay private until the owner publishes again (P1).
 - **Response_Cache**: A server-side store of AI responses, keyed by a hash of the request inputs, that expires after a time-to-live.
 - **Row_Level_Security**: A PostgreSQL feature that limits which rows a user can reach. It is on for all application tables with no public policies, so the Supabase auto-generated API exposes no app data.
 - **Rule_Based_Provider**: A Python AI_Provider that follows fixed rules and needs no network.
 - **Schema_Version**: An integer saved in each Project so older documents can be migrated.
+- **Song_Feed**: The Discover page: every Published_Song, newest first or most liked first (P1).
 - **Storage_Adapter**: A frontend interface for saving and loading Projects. The MVP uses ApiStorageAdapter, a client for the Backend_API.
 - **Structured_Output**: JSON from the LLM that is constrained by a schema.
 - **Studio**: The React and TypeScript web application as a whole.

@@ -118,6 +118,37 @@ export function UserIcon() {
   );
 }
 
+/** [56.6] A compass: "Discover" (the public feed). */
+export function CompassIcon() {
+  return (
+    <svg {...line}>
+      <circle cx="8" cy="8" r="5.8" />
+      <path d="m10.4 5.6-1.4 3.4-3.4 1.4 1.4-3.4z" />
+    </svg>
+  );
+}
+
+// [56.7] The fill is an inline style because `.icon-line` in theme.css sets `fill: none`, and a CSS rule
+// beats an SVG fill attribute but not an inline style.
+
+/** [56.7] A heart, filled when `filled` is true: the like button. */
+export function HeartIcon({ filled = false }: { filled?: boolean }) {
+  return (
+    <svg {...line} style={filled ? { fill: 'currentColor' } : undefined}>
+      <path d="M8 13.2S2.5 9.9 2.5 6.1A2.7 2.7 0 0 1 8 4.6a2.7 2.7 0 0 1 5.5 1.5c0 3.8-5.5 7.1-5.5 7.1z" />
+    </svg>
+  );
+}
+
+/** [56.7] A bookmark ribbon, filled when `filled` is true. */
+export function BookmarkIcon({ filled = false }: { filled?: boolean }) {
+  return (
+    <svg {...line} style={filled ? { fill: 'currentColor' } : undefined}>
+      <path d="M4.5 2.5h7v11L8 10.8l-3.5 2.7z" />
+    </svg>
+  );
+}
+
 export function SidebarIcon() {
   return (
     <svg {...line}>

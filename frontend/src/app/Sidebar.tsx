@@ -1,15 +1,15 @@
 // Collapsible sidebar. Expanded: icon and label. Collapsed: icon only, and the label moves to a tooltip.
 // The label stays in the DOM when collapsed, so screen readers still hear it.
 import type { MouseEvent, ReactNode } from 'react';
-import { FolderIcon, HomeIcon, SparkIcon, StudioIcon, UserIcon } from '../ui/Icons';
-import { VIEW_HASH, type View } from './useHashRoute';
+import { CompassIcon, FolderIcon, HomeIcon, SparkIcon, StudioIcon, UserIcon } from '../ui/Icons';
+import { VIEW_HASH, type PageView, type View } from './useHashRoute';
 
 export const SIDEBAR_ID = 'app-sidebar';
 
 interface Props {
   collapsed: boolean;
   view: View;
-  onNavigate: (view: View) => void;
+  onNavigate: (view: PageView) => void;
   onOpenProjects: () => void;
   onOpenDemo: () => void;
   onOpenProfile: () => void;
@@ -24,14 +24,23 @@ function ItemBody({ icon, label }: { icon: ReactNode; label: string }) {
   );
 }
 
+// [56.6] The song page and the bookmarks page belong to the Discover section, so its link stays marked there.
+const SECTION: Record<View, PageView> = {
+  home: 'home',
+  studio: 'studio',
+  discover: 'discover',
+  bookmarks: 'discover',
+  song: 'discover',
+};
+
 export function Sidebar({ collapsed, view, onNavigate, onOpenProjects, onOpenDemo, onOpenProfile }: Props) {
   const tip = (label: string) => (collapsed ? label : undefined);
 
-  const link = (target: View, label: string, icon: ReactNode) => (
+  const link = (target: PageView, label: string, icon: ReactNode) => (
     <a
       href={VIEW_HASH[target]}
       className="sidebar-item"
-      aria-current={view === target ? 'page' : undefined}
+      aria-current={SECTION[view] === target ? 'page' : undefined}
       title={tip(label)}
       onClick={(e: MouseEvent) => {
         e.preventDefault();
@@ -54,6 +63,8 @@ export function Sidebar({ collapsed, view, onNavigate, onOpenProjects, onOpenDem
         <ul className="sidebar-list">
           <li>{link('home', 'Home', <HomeIcon />)}</li>
           <li>{link('studio', 'Studio', <StudioIcon />)}</li>
+          {/* [56.6] the public feed of published songs */}
+          <li>{link('discover', 'Discover', <CompassIcon />)}</li>
           <li>{action('Projects', <FolderIcon />, onOpenProjects)}</li>
           <li>{action('Demo', <SparkIcon />, onOpenDemo)}</li>
         </ul>

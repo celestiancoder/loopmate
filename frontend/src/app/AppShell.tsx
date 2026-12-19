@@ -1,4 +1,5 @@
-// The signed-in app: top bar, collapsible sidebar and one of two views (home or studio).
+// The signed-in app: top bar, collapsible sidebar and one view (home, studio, or since task 56.7 the
+// Discover pages: feed, one song, my bookmarks).
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { ProfileMenu } from './ProfileMenu';
 import { SIDEBAR_ID, Sidebar } from './Sidebar';
@@ -6,15 +7,21 @@ import { StudioView } from './StudioView';
 import { useDiscardGuard } from './useDiscardGuard';
 import { useHashRoute, VIEW_HASH, type View } from './useHashRoute';
 import { useSidebarState } from './useSidebarState';
+import type { SongDetail } from '../api/songsClient';
 import type { StorageAdapter } from '../api/storageAdapter';
 import { getAudioRuntime } from '../audio/audioRuntime';
 import { GuestBanner } from '../auth/GuestBanner';
 import type { LinkUser } from '../auth/linkAccount';
+import type { StoredProject } from '../domain/types';
+import { BookmarksPage } from '../features/discover/BookmarksPage';
+import { DiscoverPage } from '../features/discover/DiscoverPage';
+import { SongPage } from '../features/discover/SongPage';
 import { HomePage } from '../features/home/HomePage';
 import { ProjectBar } from '../features/projects/ProjectBar';
 import { ProjectList } from '../features/projects/ProjectList';
 import type { SaveController } from '../features/projects/saveController';
 import { getDefaultStorage } from '../features/projects/useSaveController';
+import { importProject } from '../store/actions';
 import { getState } from '../store/projectStore';
 import { WebAudioWarning } from '../ui/BrowserNotes';
 import { LoadingStatus } from '../ui/Feedback';
@@ -22,7 +29,13 @@ import { PlusIcon, SidebarIcon } from '../ui/Icons';
 import { LoopmateLogo } from '../ui/LoopmateLogo';
 import './shell.css';
 
-const PAGE_TITLE: Record<View, string> = { home: 'Home', studio: 'Studio' };
+const PAGE_TITLE: Record<View, string> = {
+  home: 'Home',
+  studio: 'Studio',
+  discover: 'Discover', // [56.7]
+  bookmarks: 'My bookmarks', // [56.7]
+  song: 'Song', // [56.7]
+};
 export const MAIN_ID = 'main-content';
 
 export interface AppShellProps {
@@ -37,7 +50,7 @@ export interface AppShellProps {
 
 export function AppShell({ userId, email, isAnonymous, account, storage }: AppShellProps) {
   const { adapter, controller } = storage ?? getDefaultStorage();
-  const { view, navigate } = useHashRoute();
+  const { view, songId, navigate } = useHashRoute();
   const { collapsed, toggle } = useSidebarState(view === 'studio');
   const [profileOpen, setProfileOpen] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(false);
@@ -86,6 +99,29 @@ export function AppShell({ userId, email, isAnonymous, account, storage }: AppSh
       setWorking({ text: 'Opening your project...', projectId: id });
       void controller
         .open(id)
+        .then((ok) => (ok ? navigate('studio') : setNotice(failure())))
+        .finally(() => setWorking(null));
+    });
+  };
+
+  // ---- [56.7] "Listen": open a published song in the studio as a new, unsaved project (Req 26.16).
+  // Same path as opening a project file: importProject validates the document and changes no stored project.
+  const listenToSong = (song: SongDetail) => {
+    guard('You have unsaved changes. Open this song and lose them?', 'Open anyway', () => {
+      setNotice(null);
+      const result = importProject(song.title, song.document);
+      if (result.ok) navigate('studio');
+      else setNotice(`Could not open this song. ${result.error.message}`);
+    });
+  };
+
+  // ---- [56.7] "Copy to my projects": the copy is already saved; open it like any of my projects (Req 26.15).
+  const openCopy = (project: StoredProject) => {
+    guard('You have unsaved changes. Open the copy and lose them?', 'Open anyway', () => {
+      setNotice(null);
+      setWorking({ text: 'Opening your copy...', projectId: project.id });
+      void controller
+        .open(project.id)
         .then((ok) => (ok ? navigate('studio') : setNotice(failure())))
         .finally(() => setWorking(null));
     });
@@ -143,7 +179,7 @@ export function AppShell({ userId, email, isAnonymous, account, storage }: AppSh
         </a>        <span className="navbar-title">{PAGE_TITLE[view]}</span>
         {view === 'studio' && <ProjectBar storage={{ adapter, controller }} />}
         <div className="navbar-actions">
-          {view === 'home' ? (
+          {view !== 'studio' ? (
             <button type="button" className="btn-primary" onClick={openStudio}>
               Open studio
             </button>
@@ -179,8 +215,24 @@ export function AppShell({ userId, email, isAnonymous, account, storage }: AppSh
                 openingId={working?.projectId ?? null}
                 notice={notice}
               />
+            ) : view === 'discover' ? (
+              /* [56.7] the public feed */
+              <DiscoverPage isAnonymous={isAnonymous} />
+            ) : view === 'bookmarks' ? (
+              /* [56.7] my bookmarks */
+              <BookmarksPage isAnonymous={isAnonymous} />
+            ) : view === 'song' && songId ? (
+              /* [56.7] one song; key: a different song starts with a fresh page */
+              <SongPage
+                key={songId}
+                songId={songId}
+                isAnonymous={isAnonymous}
+                onListen={listenToSong}
+                onOpenCopy={openCopy}
+                notice={notice}
+              />
             ) : (
-              <StudioView userId={userId} adapter={adapter} controller={controller} />
+              <StudioView userId={userId} adapter={adapter} controller={controller} isAnonymous={isAnonymous} />
             )}
           </div>
         </div>

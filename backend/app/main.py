@@ -15,7 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.api.v1 import ai, decisions, health, me, projects
+from app.api.v1 import ai, decisions, health, me, projects, songs
 from app.config import Settings, get_settings
 from app.deps import start_pool_prewarm
 from app.errors import AppError
@@ -233,6 +233,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(projects.router, prefix=API_PREFIX)
     app.include_router(decisions.router, prefix=API_PREFIX)
     app.include_router(ai.router, prefix=API_PREFIX)
+    app.include_router(songs.router, prefix=API_PREFIX)
     register_ai_components(app)
 
     # Last added runs first (outermost): request id, then CORS, then size limit.

@@ -1,0 +1,221 @@
+/* [56.7] Discover, song page and bookmarks. [56.8] Publish panel in the studio.
+   Colours, spacing and radii come from the tokens in src/ui/theme.css. */
+
+/* ---------- [56.7] page layout ---------- */
+
+.discover-page {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4);
+}
+.discover-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.discover-header h1 {
+  margin: 0;
+  font-size: var(--font-size-xl);
+}
+.discover-intro {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.discover-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+.sort-switch {
+  display: flex;
+  gap: var(--space-1);
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+}
+.sort-switch button {
+  border-radius: var(--radius-pill);
+}
+.sort-switch button[aria-pressed='true'] {
+  background: var(--color-surface-3);
+  color: var(--color-text);
+}
+
+/* ---------- [56.7] song cards ---------- */
+
+.song-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-3);
+}
+.song-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.song-card-title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  overflow-wrap: anywhere;
+}
+.song-card-title a {
+  color: var(--color-text);
+  text-decoration: none;
+}
+.song-card-title a:hover,
+.song-card-title a:focus-visible {
+  text-decoration: underline;
+}
+.song-card-credit,
+.song-card-facts {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+.song-mine {
+  color: var(--color-accent);
+}
+.layer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.layer-chip {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  color: var(--color-on-layer);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1.6;
+}
+.song-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+.song-more {
+  display: block;
+  margin: var(--space-4) auto 0;
+}
+
+/* ---------- [56.7] like and bookmark buttons ---------- */
+
+.mark {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.mark-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.mark-btn[data-kind='like'][aria-pressed='true'] {
+  color: var(--color-accent);
+}
+.mark-btn[data-kind='bookmark'][aria-pressed='true'] {
+  color: var(--color-warning);
+}
+.mark-error {
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
+}
+
+/* ---------- [56.7] song page ---------- */
+
+.song-back {
+  display: inline-block;
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+.song-page-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.song-page-header h1 {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  overflow-wrap: anywhere;
+}
+.song-page-date {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+.song-description {
+  /* pre-wrap keeps the owner's line breaks; it is still plain text */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: var(--space-4) 0 0;
+}
+.song-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+/* ---------- [56.8] publish panel (in the studio's track column, below Generate) ---------- */
+
+.publish-panel {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+}
+.publish-status,
+.publish-blocked,
+.publish-note {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+}
+.publish-note {
+  font-size: var(--font-size-xs);
+}
+.publish-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.publish-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.publish-form textarea {
+  resize: vertical;
+}
+.publish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.publish-panel [role='status'] {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+.publish-panel [role='alert'] {
+  margin: var(--space-2) 0 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
+}

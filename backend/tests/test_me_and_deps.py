@@ -101,6 +101,13 @@ def test_no_endpoint_issues_tokens_or_guest_sessions():
         "/api/v1/projects/{project_id}/duplicate",
         "/api/v1/projects/{project_id}/decisions",
         "/api/v1/projects/{project_id}/decisions/{decision_id}",  # PATCH: mark as modified (task 46.1)
+        "/api/v1/projects/{project_id}/published",  # GET, PUT, DELETE: publishing (task 56.2)
+        "/api/v1/songs",  # GET: public feed (task 56.3)
+        "/api/v1/songs/{song_id}",  # GET: song page (task 56.3)
+        "/api/v1/songs/{song_id}/like",  # PUT, DELETE (task 56.4)
+        "/api/v1/songs/{song_id}/bookmark",  # PUT, DELETE (task 56.4)
+        "/api/v1/songs/{song_id}/copy",  # POST: copy to my projects (task 56.4)
+        "/api/v1/me/bookmarks",  # GET: my bookmarks (task 56.4)
         "/api/v1/projects/{project_id}/ai/recommend",
         "/api/v1/projects/{project_id}/ai/refine",
         "/api/v1/projects/{project_id}/ai/feedback",

@@ -261,6 +261,16 @@ def duplicate_project(
     session: Session, owner_id: uuid.UUID, project_id: uuid.UUID
 ) -> StoredProject:
     source = get_project(session, owner_id, project_id)
+    return create_copy(session, owner_id, source.name, source.document)
+
+
+def create_copy(
+    session: Session, owner_id: uuid.UUID, base_name: str, document: ProjectDocument
+) -> StoredProject:
+    """Create a project for `owner_id` named "<base_name> (copy)", "(copy 2)", ... whichever is free.
+
+    Used by duplicate and by "Copy to my projects" on a published song (task 56.4).
+    """
 
     def db_lower(name: str) -> str:
         # Python's str.lower() differs from Postgres lower() for some letters (e.g. "İ"), and the
@@ -271,10 +281,10 @@ def duplicate_project(
         names = session.execute(
             select(func.lower(Project.name)).where(Project.owner_id == owner_id)
         ).scalars()
-        name = copy_name(source.name, set(names), db_lower)
+        name = copy_name(base_name, set(names), db_lower)
         session.rollback()
         try:
-            return create_project(session, owner_id, name, source.document)
+            return create_project(session, owner_id, name, document)
         except AppError as exc:
             if exc.code != "name_conflict":
                 raise  # lost a race for the name: pick again

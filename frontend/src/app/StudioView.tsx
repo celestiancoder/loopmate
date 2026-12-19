@@ -5,6 +5,7 @@ import { StarterHint } from './StarterHint';
 import { StudioBackdrop } from './StudioBackdrop';
 import type { StorageAdapter } from '../api/storageAdapter';
 import { CoProducerSlot } from '../features/coproducer/CoProducerSlot';
+import { PublishPanel } from '../features/discover/PublishPanel';
 import type { SaveController } from '../features/projects/saveController';
 import { GeneratePanel } from '../features/studio/GeneratePanel';
 import { StudioLayout } from '../features/studio/StudioLayout';
@@ -16,9 +17,11 @@ interface Props {
   userId: string;
   adapter: StorageAdapter;
   controller: SaveController;
+  /** [56.8] Guests see why they cannot publish. */
+  isAnonymous?: boolean;
 }
 
-export function StudioView({ userId, adapter, controller }: Props) {
+export function StudioView({ userId, adapter, controller, isAnonymous = false }: Props) {
   return (
     <div className="studio-stage">
       <StudioBackdrop />
@@ -36,6 +39,8 @@ export function StudioView({ userId, adapter, controller }: Props) {
           <>
             <TrackList />
             <GeneratePanel />
+            {/* [56.8] publish the saved project, below Generate */}
+            <PublishPanel isAnonymous={isAnonymous} />
           </>
         }
         editor={<EditorPanel />}
